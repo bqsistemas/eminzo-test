@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -76,7 +76,13 @@ describe("sidebar", () => {
       .querySelector('.sidebar-group a[href="#greeting"]')
       ?.closest(".sidebar-group");
     expect(group?.querySelector('a[href="#service-status"]')).not.toBeNull();
-    for (const href of hrefs) {
+    const pageLinks = hrefs.filter((href) => !href.startsWith("#"));
+    expect(pageLinks).toHaveLength(1);
+    expect(new URL(pageLinks[0] ?? "", "http://host/index.html").pathname).toBe(
+      "/related-repositories.html",
+    );
+    expect(existsSync(join(here, "related-repositories.html"))).toBe(true);
+    for (const href of hrefs.filter((h) => h.startsWith("#"))) {
       expect(href).toMatch(/^#[^\s#]+$/);
       const id = href.slice(1);
       expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);

@@ -79,7 +79,10 @@ flags files a job adds or moves that no line mentions.
   closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
-- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples, the static `#greeting` and the `#service-status` live region.
+- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and one link to `related-repositories.html`, the static `#greeting` and the `#service-status` live region.
+- `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
+- `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
+- `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks both pages are emitted.
 - `src/web/styles.css`: the panel styles, including the two-zone sidebar layout.
 - `src/web/sidebar.test.ts`: reads the page and styles from disk to test the sidebar.
 - `src/web/events.test.ts`: reads the page and styles from disk to test the Eventos link and block.
@@ -88,7 +91,7 @@ flags files a job adds or moves that no line mentions.
   (text only, `data-state`) and `mountStatus()`.
 - `src/web/main.ts`: panel entry: mounts the status region.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
-  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events), the
+  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks free ports.
 - `playwright.config.ts`: Playwright: one Chromium project, `test/browser`, `*.spec.ts` only; starts
   the service and two panels (one proxied to a dead port) with `webServer` on free loopback ports.
@@ -100,7 +103,7 @@ flags files a job adds or moves that no line mentions.
   service, panel and test configs.
 - `biome.json`: Biome lint and format; skips `dist/`, `node_modules/`, `.worktrees/`,
   `factory/jobs/`, tool-managed files (`factory/config.json`, `.claude/`, `.atl/`) and Markdown.
-- `vite.config.ts`: Vite: root `src/web`, build to `dist/web`, loopback dev server with the `/api`
+- `vite.config.ts`: Vite: root `src/web`, build to `dist/web` with two HTML entries (`index.html`, `related-repositories.html`), loopback dev server with the `/api`
   proxy.
 - `vitest.config.ts`: Vitest: tests only under `src/` and `test/`.
 - `README.md`: what the project is, requirements, install, run and check commands.
@@ -118,8 +121,10 @@ flags files a job adds or moves that no line mentions.
 
 ## UI contract
 
-- One page, `src/web/index.html`, `lang="en"`; all UI copy is English, except the `#greeting`
-  paragraph, which is Spanish and carries `lang="es"`.
+- Two pages. `src/web/index.html` is the panel, `lang="en"`; all its UI copy is English, except the `#greeting`
+  paragraph and the `Eventos` and related-repositories sidebar entries, which are Spanish and carry `lang="es"`.
+  `src/web/related-repositories.html` is a static page, `lang="es"`, no script, with fictional repositories
+  (`ul.repo-list`, `li.repo`) on example domains only and a link back to the panel; it has no sidebar.
 - Stable ids and selectors: `#service-status` is the status region (`role="status"`,
   `aria-live="polite"`, `aria-atomic="true"`, `aria-busy` while loading). Its `data-state` is
   `loading`, `working` or `unavailable`; the text tells the state, the colour only reinforces it.
@@ -132,7 +137,7 @@ flags files a job adds or moves that no line mentions.
   narrow screens; no animation.
 - Sidebar: `nav.sidebar` with an accessible name, before `main.panel`. Stable selectors:
   `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). Each entry is one
-  anchor link to an id that exists in the page; no script, no collapse button. Colours are plain values in `src/web/styles.css` (no design tokens yet).
+  anchor link to an id that exists in the page, except one entry that navigates to `related-repositories.html`; no script, no collapse button. Colours are plain values in `src/web/styles.css` (no design tokens yet).
 - Events: the sidebar entry `a[href="#events"]` (`Eventos`, `lang="es"`) opens `aside#events.events` (`Espacio para eventos`, `lang="es"`) in `main.panel` with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control.
 - Same origin: the page reaches the service only through the dev server's `/api` proxy; the
   service sends no CORS headers.

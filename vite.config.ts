@@ -16,6 +16,12 @@ export default defineConfig(() => {
     build: {
       outDir: fileURLToPath(new URL("./dist/web", import.meta.url)),
       emptyOutDir: true,
+      rolldownOptions: {
+        input: [
+          fileURLToPath(new URL("./src/web/index.html", import.meta.url)),
+          fileURLToPath(new URL("./src/web/related-repositories.html", import.meta.url)),
+        ],
+      },
     },
     server: {
       host: LOOPBACK_HOST,
