@@ -1,5 +1,5 @@
 {
-  "engine": "0.2.x",
+  "engine": "0.3.x",
   "repo": "https://github.com/bqsistemas/eminzo-test",
   "base": "origin/main",
   "concurrency": 3,
