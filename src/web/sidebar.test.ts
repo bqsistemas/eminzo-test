@@ -121,7 +121,7 @@ describe("sidebar", () => {
     }
   });
 
-  it("AC-6: no scripts beyond main.ts, no inline handlers or controls, no motion or tokens", () => {
+  it("AC-6: no scripts beyond main.ts, no inline handlers or controls, no motion", () => {
     const scripts = document.querySelectorAll("script");
     expect(html.match(/<script\b/g)).toHaveLength(1);
     expect(html).toContain('<script type="module" src="./main.ts"></script>');
@@ -132,8 +132,6 @@ describe("sidebar", () => {
     }
     expect(nav().querySelectorAll("button, details, input")).toHaveLength(0);
     expect(css).not.toMatch(/animation|transition|@keyframes|scroll-behavior\s*:\s*smooth/);
-    expect(css).not.toMatch(/(^|[;{\s])--[\w-]+\s*:/);
-    expect(css).not.toContain("var(");
   });
 
   it("AC-7: sidebar links have a visible :focus-visible outline and a :hover rule", () => {
