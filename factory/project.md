@@ -83,7 +83,8 @@ flags files a job adds or moves that no line mentions.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
 - `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
 - `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks both pages are emitted.
-- `src/web/styles.css`: the panel styles, including the two-zone sidebar layout.
+- `src/web/styles.css`: the panel styles: dark palette as `:root` variables, font stacks, focus ring and the two-zone sidebar layout.
+- `src/web/theme.test.ts`: reads the styles from disk to test the palette variables.
 - `src/web/sidebar.test.ts`: reads the page and styles from disk to test the sidebar.
 - `src/web/events.test.ts`: reads the page and styles from disk to test the Eventos link and block.
 - `src/web/greeting.test.ts`: reads the page and styles from disk to test the greeting.
