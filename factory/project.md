@@ -38,7 +38,7 @@ when a change alters the stack, the commands or the modules; the gate flags a
 - Only `devDependencies`, all exact: Vite 8.3.8 (panel dev server and bundle), Vitest 5.1.0
   (tests), Biome 2.6.8 (lint and format), happy-dom 21.0.4 (DOM for the panel tests only),
   `@types/node` 24.19.2, `@playwright/test` 1.65.1 (Playwright drives Chromium only; the browser binary lives in Playwright's per-user cache, outside the repo). No runtime dependency: the service uses `node:http` only.
-- Factory tooling (not part of the product): `eminzo` CLI, engine range `0.2.x` in
+- Factory tooling (not part of the product): `eminzo` CLI, engine range `0.4.x` in
   `factory/config.json`; `git` and `gh` for branches and pull requests.
 
 ## Commands
@@ -160,5 +160,8 @@ flags files a job adds or moves that no line mentions.
   prove. Vitest never runs them; `npm run test:browser` does.
 - Changing the status contract means changing `src/shared/status.ts`; the panel's exhaustive
   `switch` in `src/web/status.ts` must then handle every `status` value.
+- Architecture decisions live in `docs/adr/` (Nygard). An accepted ADR names its check with
+  `Enforced by:`.
+- Company skills live in `.claude/skills/` and `.agents/skills/`, as identical copies.
 
 <!-- eminzo:setup-complete -->
