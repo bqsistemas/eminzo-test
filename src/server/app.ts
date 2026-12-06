@@ -11,11 +11,23 @@ const BASE_HEADERS = {
   "X-Content-Type-Options": "nosniff",
 } as const;
 
-/** The HTTP service, not listening yet: the caller picks the host and port. */
-export function createApp(): Server {
+export type AppOptions = { degraded?: boolean };
+
+/** True only for the exact string "1"; anything else leaves the service in normal mode. */
+export function readDegraded(env: Readonly<Record<string, string | undefined>>): boolean {
+  return env.SERVICE_DEGRADED === "1";
+}
+
+/**
+ * The HTTP service, not listening yet: the caller picks the host and port. The mode is fixed
+ * here; no request can change it.
+ */
+export function createApp(options: AppOptions = {}): Server {
+  const body: StatusResponse =
+    options.degraded === true ? { status: "degraded" } : { status: "ok" };
   return createServer((request, response) => {
     try {
-      route(request, response);
+      route(request, response, body);
     } catch {
       // Never leak the error (message or stack) to the client.
       if (response.headersSent) {
@@ -27,7 +39,7 @@ export function createApp(): Server {
   });
 }
 
-function route(request: IncomingMessage, response: ServerResponse): void {
+function route(request: IncomingMessage, response: ServerResponse, body: StatusResponse): void {
   if (pathOf(request.url) !== STATUS_PATH) {
     send(response, 404, { error: "not_found" });
     return;
@@ -37,7 +49,6 @@ function route(request: IncomingMessage, response: ServerResponse): void {
     send(response, 405, { error: "method_not_allowed" });
     return;
   }
-  const body: StatusResponse = { status: "ok" };
   send(response, 200, body);
 }
 

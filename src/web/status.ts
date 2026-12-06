@@ -1,7 +1,7 @@
 import { isStatusResponse, STATUS_PATH, type StatusResponse } from "../shared/status.ts";
 
 /** What the panel shows about the service. */
-export type StatusView = "loading" | "working" | "unavailable";
+export type StatusView = "loading" | "working" | "degraded" | "unavailable";
 
 export type LoadStatusOptions = {
   /** Origin of the service; without it the query goes to the page's own origin. */
@@ -16,6 +16,7 @@ export const DEFAULT_TIMEOUT_MS = 5_000;
 const STATUS_TEXT: Readonly<Record<StatusView, string>> = {
   loading: "Checking the service…",
   working: "The service is working.",
+  degraded: "The service is working with problems.",
   unavailable: "The service is unavailable.",
 };
 
@@ -61,6 +62,8 @@ function viewOf(status: StatusResponse["status"]): StatusView {
   switch (status) {
     case "ok":
       return "working";
+    case "degraded":
+      return "degraded";
     default: {
       // A new value in the contract fails the panel's type check here until it is handled.
       const unhandled: never = status;

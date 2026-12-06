@@ -23,7 +23,7 @@ function setPageUrl(url: string): void {
   setURL.call(api, url);
 }
 
-function textOf(view: "loading" | "working" | "unavailable"): string {
+function textOf(view: "loading" | "working" | "degraded" | "unavailable"): string {
   const probe = document.createElement("p");
   renderStatus(probe, view);
   return probe.textContent ?? "";
@@ -71,6 +71,28 @@ describe("against the real service", () => {
       expect(text).not.toBe(textOf("loading"));
     },
   );
+
+  it("AC-5: mountStatus against a real degraded service ends degraded", async () => {
+    const degraded = createApp({ degraded: true });
+    await new Promise<void>((resolve) => degraded.listen(0, "127.0.0.1", resolve));
+    try {
+      const address = degraded.address();
+      if (address === null || typeof address === "string") throw new Error("no TCP address");
+      const degradedOrigin = `http://127.0.0.1:${address.port}`;
+      setPageUrl(`${degradedOrigin}/`);
+      const container = makeContainer();
+
+      await mountStatus(container, { baseUrl: degradedOrigin });
+
+      expect(container.dataset.state).toBe("degraded");
+      expect(container.getAttribute("aria-busy")).toBe("false");
+      expect(container.textContent).toBe(textOf("degraded"));
+      expect(container.children).toHaveLength(0);
+    } finally {
+      degraded.closeAllConnections();
+      await new Promise<void>((resolve) => degraded.close(() => resolve()));
+    }
+  });
 
   it("a page on another origin cannot read the status: the service sends no CORS headers", async () => {
     setPageUrl("http://localhost:5999/");

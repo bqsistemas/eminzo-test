@@ -6,11 +6,11 @@
 export const STATUS_PATH = "/api/status";
 
 /** The body of a successful `GET STATUS_PATH`. */
-export type StatusResponse = { status: "ok" };
+export type StatusResponse = { status: "ok" | "degraded" };
 
 /** Runtime guard for an untrusted body, kept in line with `StatusResponse`. */
 export function isStatusResponse(value: unknown): value is StatusResponse {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   if (!Object.hasOwn(value, "status")) return false;
-  return "status" in value && value.status === "ok";
+  return "status" in value && (value.status === "ok" || value.status === "degraded");
 }

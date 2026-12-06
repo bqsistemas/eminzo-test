@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const tscBin = join(dirname(require.resolve("typescript/package.json")), "bin", "tsc");
 
 const CONTRACT = "src/shared/status.ts";
-const CONTRACT_TYPE = 'export type StatusResponse = { status: "ok" };';
+const CONTRACT_TYPE = 'export type StatusResponse = { status: "ok" | "degraded" };';
 
 const workdirs: string[] = [];
 
@@ -67,8 +67,14 @@ describe("the shared status contract", () => {
   });
 
   it.each([
-    ["(a) the status field is renamed", 'export type StatusResponse = { state: "ok" };'],
-    ["(b) status gains a new value", 'export type StatusResponse = { status: "ok" | "degraded" };'],
+    [
+      "(a) the status field is renamed",
+      'export type StatusResponse = { state: "ok" | "degraded" };',
+    ],
+    [
+      "(b) status gains a new value",
+      'export type StatusResponse = { status: "ok" | "degraded" | "down" };',
+    ],
   ])("AC-6: %s and tsc fails on a file under src/web/", (_name, replacement) => {
     const dir = copyOfPanel();
     mutateContract(dir, replacement);

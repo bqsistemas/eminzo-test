@@ -1,12 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
 import { LOOPBACK_HOST } from "./src/server/port.ts";
-import { browserPorts, PANEL_DOWN_ENV, PANEL_UP_ENV } from "./test/browser/ports.ts";
+import {
+  browserPorts,
+  PANEL_DEGRADED_ENV,
+  PANEL_DOWN_ENV,
+  PANEL_UP_ENV,
+} from "./test/browser/ports.ts";
 
 const ports = browserPorts();
 const panelUp = `http://${LOOPBACK_HOST}:${ports.webUp}`;
+const panelDegraded = `http://${LOOPBACK_HOST}:${ports.webDegraded}`;
 const panelDown = `http://${LOOPBACK_HOST}:${ports.webDown}`;
 process.env[PANEL_UP_ENV] = panelUp;
 process.env[PANEL_DOWN_ENV] = panelDown;
+process.env[PANEL_DEGRADED_ENV] = panelDegraded;
 
 const vite = "node node_modules/vite/bin/vite.js";
 
@@ -34,8 +41,15 @@ export default defineConfig({
   webServer: [
     {
       command: "node src/server/main.ts",
-      env: { SERVICE_PORT: String(ports.service) },
+      // Playwright inherits process.env: an empty value keeps this service in normal mode.
+      env: { SERVICE_PORT: String(ports.service), SERVICE_DEGRADED: "" },
       url: `http://${LOOPBACK_HOST}:${ports.service}/api/status`,
+      reuseExistingServer: false,
+    },
+    {
+      command: "node src/server/main.ts",
+      env: { SERVICE_PORT: String(ports.serviceDegraded), SERVICE_DEGRADED: "1" },
+      url: `http://${LOOPBACK_HOST}:${ports.serviceDegraded}/api/status`,
       reuseExistingServer: false,
     },
     {
@@ -48,6 +62,15 @@ export default defineConfig({
       command: vite,
       env: { SERVICE_PORT: String(ports.dead), WEB_PORT: String(ports.webDown) },
       url: panelDown,
+      reuseExistingServer: false,
+    },
+    {
+      command: vite,
+      env: {
+        SERVICE_PORT: String(ports.serviceDegraded),
+        WEB_PORT: String(ports.webDegraded),
+      },
+      url: panelDegraded,
       reuseExistingServer: false,
     },
   ],

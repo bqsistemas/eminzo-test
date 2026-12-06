@@ -10,7 +10,7 @@ Follow these rules for every state you add or change.
 
 1. **One `data-state` value per state.** Add it to the `StatusView` union and set it in
    `renderStatus()` (`container.dataset.state`). Existing values: `loading`, `working`,
-   `unavailable`.
+   `degraded`, `unavailable`.
 2. **English text.** The panel is `lang="en"` and the existing texts are English. Give the state
    an entry in `STATUS_TEXT`. The text, not the colour, tells the state.
 3. **Text only.** Write with `textContent`, never HTML, and never put response data in the DOM.

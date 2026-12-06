@@ -15,8 +15,8 @@ when a change alters the stack, the commands or the modules; the gate flags a
 ## Product and functional context
 
 - Confirmed: one end-to-end flow. The panel (`src/web/`) queries `GET /api/status` once when the
-  page opens and shows one of three states: checking (loading), working, unavailable. The service
-  (`src/server/`) answers `{ "status": "ok" }`. The route and the body shape live in one module,
+  page opens and shows one of four states: checking (loading), working, degraded, unavailable. The service
+  (`src/server/`) answers `{ "status": "ok" }`, or `{ "status": "degraded" }` when it started with `SERVICE_DEGRADED=1`. The route and the body shape live in one module,
   `src/shared/status.ts`; the service implements it and the panel consumes and validates it.
 - Confirmed: no authentication, persistence, other routes or screens, periodic refresh, retry,
   deployment, containers or CI workflow. The built panel is not served in production.
@@ -48,7 +48,8 @@ when a change alters the stack, the commands or the modules; the gate flags a
   source in watch mode on `127.0.0.1:$SERVICE_PORT` (default 3000). `npm run dev:web` starts the
   Vite dev server on `127.0.0.1:$WEB_PORT` (default 5173, `strictPort`) and proxies `/api` to
   `127.0.0.1:$SERVICE_PORT`, so set the same `SERVICE_PORT` for both. An invalid port (not an
-  integer from 1 to 65535) stops the process with an error.
+  integer from 1 to 65535) stops the process with an error. `SERVICE_DEGRADED=1` (read once at
+  start; any other value is ignored) starts the service in degraded mode.
 - Lint: `npm run lint` (Biome check, never writes); `npm run format` applies the fixes.
 - Typecheck: `npm run typecheck` (`tsc` with `tsconfig.server.json`, `tsconfig.web.json` and
   `tsconfig.test.json`, no emit).
@@ -71,11 +72,11 @@ One line per module or folder: its path in backticks, then what it does. Use a f
 (`src/`) or a glob (`lib/*`, `office*.js`) to cover a group. Keep it complete: the gate
 flags files a job adds or moves that no line mentions.
 
-- `src/shared/status.ts`: the status contract: `STATUS_PATH`, `StatusResponse` and the
+- `src/shared/status.ts`: the status contract: `STATUS_PATH`, `StatusResponse` (`"ok" | "degraded"`) and the
   `isStatusResponse` runtime guard. No Node or DOM imports; both type checks compile it.
-- `src/server/app.ts`: `createApp()`, the `node:http` server (not listening): `GET /api/status`
-  answers 200 JSON, another method 405 with `Allow: GET`, any other path 404; no CORS headers.
-- `src/server/main.ts`: service entry point: reads `SERVICE_PORT`, listens on `127.0.0.1`,
+- `src/server/app.ts`: `AppOptions`, `readDegraded()` (true only for `SERVICE_DEGRADED === "1"`) and `createApp(options)`, the `node:http` server (not listening): `GET /api/status`
+  answers 200 JSON (`ok`, or `degraded` when created with `degraded: true`), another method 405 with `Allow: GET`, any other path 404; no CORS headers.
+- `src/server/main.ts`: service entry point: reads `SERVICE_PORT` and, once, `SERVICE_DEGRADED`, listens on `127.0.0.1`,
   closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
@@ -93,9 +94,9 @@ flags files a job adds or moves that no line mentions.
 - `src/web/main.ts`: panel entry: mounts the status region.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
   `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, `design.spec.ts` for the dark design), the
-  Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks free ports.
+  Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks six free ports.
 - `playwright.config.ts`: Playwright: one Chromium project, `test/browser`, `*.spec.ts` only; starts
-  the service and two panels (one proxied to a dead port) with `webServer` on free loopback ports.
+  two services (normal and `SERVICE_DEGRADED=1`) and three panels (one proxied to a dead port) with `webServer` on free loopback ports.
 - `package.json`: manifest: engines, exact `devDependencies` and the scripts above.
 - `package-lock.json`: npm lockfile.
 - `.npmrc`: `engine-strict=true`, `save-exact=true`.
@@ -128,7 +129,7 @@ flags files a job adds or moves that no line mentions.
   (`ul.repo-list`, `li.repo`) on example domains only and a link back to the panel; it has no sidebar.
 - Stable ids and selectors: `#service-status` is the status region (`role="status"`,
   `aria-live="polite"`, `aria-atomic="true"`, `aria-busy` while loading). Its `data-state` is
-  `loading`, `working` or `unavailable`; the text tells the state, the colour only reinforces it.
+  `loading`, `working`, `degraded` or `unavailable`; `degraded` has no CSS rule of its own and looks like the base `.status`. The text tells the state, the colour only reinforces it.
 - `#greeting` is a static, centered `Hola, Mundo` paragraph (`lang="es"`) before the status region; no
   `role`, no `aria-live`, not written by script.
 - Text is always written with `textContent`, never as HTML; nothing from a response body reaches
