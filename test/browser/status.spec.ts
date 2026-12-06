@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { SERVICE_VERSION } from "../../src/shared/version.ts";
 import { PANEL_DEGRADED_ENV, PANEL_DOWN_ENV, PANEL_UP_ENV } from "./ports.ts";
 
 // Longer than the panel's own request timeout (DEFAULT_TIMEOUT_MS, 5 s), so the final state wins.
@@ -48,3 +49,44 @@ test("AC-6: the panel shows the service as degraded when it starts with SERVICE_
   await expect(status).toContainText("The service is working with problems.");
   await expect(status).not.toContainText("unavailable");
 });
+
+for (const [label, env, state] of [
+  ["working", PANEL_UP_ENV, "working"],
+  ["degraded", PANEL_DEGRADED_ENV, "degraded"],
+  ["unavailable", PANEL_DOWN_ENV, "unavailable"],
+] as const) {
+  test(`AC-3: the panel shows the service version when the service is ${label}`, async ({
+    page,
+  }) => {
+    await page.goto(panelUrl(env));
+    const status = page.locator("#service-status");
+    await expect(status).toHaveAttribute("data-state", state, { timeout: FINAL_STATE_TIMEOUT_MS });
+    await expectVersionBelow(page);
+  });
+}
+
+test("AC-3: the panel shows the service version while the status is loading", async ({ page }) => {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/status", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(panelUrl(PANEL_UP_ENV));
+  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "loading");
+  await expectVersionBelow(page);
+  release();
+});
+
+async function expectVersionBelow(page: Page): Promise<void> {
+  const version = page.locator("#service-version");
+  await expect(version).toBeVisible();
+  await expect(version).toHaveText(`Service version: ${SERVICE_VERSION}`);
+  await expect(page.locator("#service-status")).not.toContainText(SERVICE_VERSION);
+  const statusBox = await page.locator("#service-status").boundingBox();
+  const versionBox = await version.boundingBox();
+  if (statusBox === null || versionBox === null) throw new Error("no bounding box");
+  expect(versionBox.y).toBeGreaterThanOrEqual(statusBox.y + statusBox.height);
+}
