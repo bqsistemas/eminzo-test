@@ -6,11 +6,11 @@ import { LOOPBACK_HOST } from "../../src/server/port.ts";
 import { browserPorts } from "./ports.ts";
 
 describe("browser test ports", () => {
-  it("AC-5: picks four distinct free loopback ports, never 3000 or 5173, and reuses them", async () => {
+  it("AC-5: picks six distinct free loopback ports, never 3000 or 5173, and reuses them", async () => {
     const ports = browserPorts();
     const values = Object.values(ports);
 
-    expect(new Set(values).size).toBe(4);
+    expect(new Set(values).size).toBe(6);
     expect(values).not.toContain(3000);
     expect(values).not.toContain(5173);
     expect(browserPorts()).toEqual(ports);
@@ -30,6 +30,7 @@ describe("browser spec", () => {
 
     expect(spec).toContain('"data-state", "working"');
     expect(spec).toContain('"data-state", "unavailable"');
+    expect(spec).toContain('"data-state", "degraded"');
     expect(spec).toContain('not.toContainText("unavailable")');
     expect(spec).toContain('not.toContainText("is working")');
   });

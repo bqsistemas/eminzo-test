@@ -1,5 +1,5 @@
 // Entry point of the service: `npm run dev:server` runs it from source.
-import { createApp } from "./app.ts";
+import { createApp, readDegraded } from "./app.ts";
 import { DEFAULT_SERVICE_PORT, LOOPBACK_HOST, readPort } from "./port.ts";
 
 const SHUTDOWN_GRACE_MS = 5_000;
@@ -12,7 +12,7 @@ try {
   process.exit(1);
 }
 
-const server = createApp();
+const server = createApp({ degraded: readDegraded(process.env) });
 
 server.on("error", (error) => {
   console.error(`service: cannot listen on ${LOOPBACK_HOST}:${port}: ${error.message}`);

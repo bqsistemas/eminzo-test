@@ -42,6 +42,14 @@ SERVICE_PORT=3100 npm run dev:server
 SERVICE_PORT=3100 WEB_PORT=5200 npm run dev:web
 ```
 
+`SERVICE_DEGRADED` is read once, when the service starts. Only the exact value `1` starts it in
+degraded mode: `GET /api/status` then answers `{ "status": "degraded" }` and the panel shows "The
+service is working with problems.". Any other value, or none, leaves the normal mode.
+
+```sh
+SERVICE_DEGRADED=1 npm run dev:server
+```
+
 ## Check
 
 - `npm run verify`: the full review. It runs lint, typecheck, test and build in that order and
@@ -53,7 +61,7 @@ SERVICE_PORT=3100 WEB_PORT=5200 npm run dev:web
 - `npm run build`: the panel bundle in `dist/web` and the service JavaScript in `dist/server`.
 - `npm run test:browser`: the Playwright tests in a real Chromium (`test/browser/*.spec.ts`). It
   starts the service and the panel itself on free loopback ports (never 3000 or 5173), checks the
-  panel with the service running and with it down, and stops everything when it ends, whether the
+  panel with the service running, degraded and down, and stops everything when it ends, whether the
   tests pass or fail. Run `npm run browser:install` once first. It is not part of `npm test` or
   `npm run verify`.
 

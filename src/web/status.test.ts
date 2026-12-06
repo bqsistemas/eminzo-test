@@ -10,7 +10,7 @@ function makeContainer(): HTMLElement {
   return container;
 }
 
-function textOf(view: "loading" | "working" | "unavailable"): string {
+function textOf(view: "loading" | "working" | "degraded" | "unavailable"): string {
   const probe = document.createElement("p");
   renderStatus(probe, view);
   return probe.textContent ?? "";
@@ -64,7 +64,11 @@ const failures: Array<[string, FakeFetch, number?]> = [
   ["a JSON null body", respondWith("null")],
   ["a JSON array body", respondWith('["ok"]')],
   ["a bare JSON string", respondWith('"ok"')],
-  ["an unknown status value", respondWith('{"status":"degraded"}')],
+  ["an unknown status value", respondWith('{"status":"down"}')],
+  ["degraded with HTTP 500", respondWith('{"status":"degraded"}', 500)],
+  ["degraded with HTTP 503", respondWith('{"status":"degraded"}', 503)],
+  ["degraded with another case", respondWith('{"status":"Degraded"}')],
+  ["degraded with surrounding spaces", respondWith('{"status":" degraded "}')],
   ["a status with a different case", respondWith('{"status":"OK"}')],
   ["a non-string status", respondWith('{"status":true}')],
   ["a status holding HTML markup", respondWith(JSON.stringify({ status: MARKUP }))],
@@ -97,7 +101,7 @@ describe("when the query fails", () => {
       expect(container.children).toHaveLength(0);
       expect(document.body.innerHTML).not.toContain("<img");
       expect(document.body.innerHTML).not.toContain("onerror");
-      expect(document.body.innerHTML).not.toContain("degraded");
+      expect(document.body.innerHTML).not.toContain("down");
       expect(document.body.innerHTML).not.toContain("not_found");
       expect(document.querySelector("img")).toBeNull();
     },
@@ -135,13 +139,19 @@ describe("when the query fails", () => {
 describe("renderStatus", () => {
   it("writes text only, never markup, for every view", () => {
     const container = makeContainer();
-    for (const view of ["loading", "working", "unavailable"] as const) {
+    for (const view of ["loading", "working", "degraded", "unavailable"] as const) {
       renderStatus(container, view);
       expect(container.dataset.state).toBe(view);
       expect(container.children).toHaveLength(0);
       expect(container.textContent?.trim()).not.toBe("");
     }
-    expect(new Set([textOf("loading"), textOf("working"), textOf("unavailable")]).size).toBe(3);
+    expect(
+      new Set([textOf("loading"), textOf("working"), textOf("degraded"), textOf("unavailable")])
+        .size,
+    ).toBe(4);
+    expect(textOf("loading")).toBe("Checking the service…");
+    expect(textOf("working")).toBe("The service is working.");
+    expect(textOf("unavailable")).toBe("The service is unavailable.");
   });
 
   it("marks the live region busy only while loading", () => {
@@ -150,5 +160,22 @@ describe("renderStatus", () => {
     expect(container.getAttribute("aria-busy")).toBe("true");
     renderStatus(container, "working");
     expect(container.getAttribute("aria-busy")).toBe("false");
+  });
+});
+
+describe("a degraded service", () => {
+  it("AC-5: a 200 degraded body ends degraded with its own text and no children", async () => {
+    const fake = respondWith('{"status":"degraded"}');
+    await expect(loadStatus({ baseUrl: "http://127.0.0.1:9", fetch: fake })).resolves.toBe(
+      "degraded",
+    );
+    const container = makeContainer();
+
+    await mountStatus(container, { baseUrl: "http://127.0.0.1:9", fetch: fake });
+
+    expect(container.dataset.state).toBe("degraded");
+    expect(container.getAttribute("aria-busy")).toBe("false");
+    expect(container.textContent).toBe("The service is working with problems.");
+    expect(container.children).toHaveLength(0);
   });
 });

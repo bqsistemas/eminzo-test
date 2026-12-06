@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { PANEL_DOWN_ENV, PANEL_UP_ENV } from "./ports.ts";
+import { PANEL_DEGRADED_ENV, PANEL_DOWN_ENV, PANEL_UP_ENV } from "./ports.ts";
 
 const FINAL_STATE_TIMEOUT_MS = 15_000;
 const BACKGROUND = "rgb(15, 23, 42)";
@@ -98,6 +98,14 @@ test("AC-2: dark colours and 4.5:1 contrast in every panel state, events, hover 
 
   await page.goto(reposUrl());
   expect(await rootColors(page)).toEqual([BACKGROUND, FOREGROUND]);
+  expect(await lowContrast(page)).toEqual([]);
+});
+
+test("AC-7: the degraded state keeps 4.5:1 contrast on every visible text", async ({ page }) => {
+  await page.goto(panelUrl(PANEL_DEGRADED_ENV));
+  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "degraded", {
+    timeout: FINAL_STATE_TIMEOUT_MS,
+  });
   expect(await lowContrast(page)).toEqual([]);
 });
 
