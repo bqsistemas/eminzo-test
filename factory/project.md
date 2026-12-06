@@ -76,6 +76,7 @@ flags files a job adds or moves that no line mentions.
   `isStatusResponse` runtime guard. No Node or DOM imports; both type checks compile it.
 - `src/shared/version.ts`: `SERVICE_VERSION`, the only place the service version is written; the panel and the service import it. No imports.
 - `src/shared/duration.ts`: `formatDuration(ms)`, short English text for a duration; pure, no imports.
+- `src/shared/plural.ts`: `pluralize(count, singular, plural)`, text with the count and the right form; pure, no imports.
 - `src/server/app.ts`: `AppOptions`, `readDegraded()` (true only for `SERVICE_DEGRADED === "1"`) and `createApp(options)`, the `node:http` server (not listening): `GET /api/status`
   answers 200 JSON (`ok`, or `degraded` when created with `degraded: true`), another method 405 with `Allow: GET`, any other path 404; no CORS headers.
 - `src/server/main.ts`: service entry point: reads `SERVICE_PORT` and, once, `SERVICE_DEGRADED`, listens on `127.0.0.1`,
