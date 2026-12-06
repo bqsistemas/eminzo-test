@@ -83,7 +83,8 @@ flags files a job adds or moves that no line mentions.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
 - `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
 - `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks both pages are emitted.
-- `src/web/styles.css`: the panel styles, including the two-zone sidebar layout.
+- `src/web/styles.css`: the panel styles: dark palette as `:root` variables, font stacks, focus ring and the two-zone sidebar layout.
+- `src/web/theme.test.ts`: reads the styles from disk to test the palette variables.
 - `src/web/sidebar.test.ts`: reads the page and styles from disk to test the sidebar.
 - `src/web/events.test.ts`: reads the page and styles from disk to test the Eventos link and block.
 - `src/web/greeting.test.ts`: reads the page and styles from disk to test the greeting.
@@ -91,7 +92,7 @@ flags files a job adds or moves that no line mentions.
   (text only, `data-state`) and `mountStatus()`.
 - `src/web/main.ts`: panel entry: mounts the status region.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
-  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories), the
+  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, `design.spec.ts` for the dark design), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks free ports.
 - `playwright.config.ts`: Playwright: one Chromium project, `test/browser`, `*.spec.ts` only; starts
   the service and two panels (one proxied to a dead port) with `webServer` on free loopback ports.
@@ -137,7 +138,7 @@ flags files a job adds or moves that no line mentions.
   narrow screens; no animation.
 - Sidebar: `nav.sidebar` with an accessible name, before `main.panel`. Stable selectors:
   `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). Each entry is one
-  anchor link to an id that exists in the page, except one entry that navigates to `related-repositories.html`; no script, no collapse button. Colours are plain values in `src/web/styles.css` (no design tokens yet).
+  anchor link to an id that exists in the page, except one entry that navigates to `related-repositories.html`; no script, no collapse button. Dark mode is the default (no light theme, no theme switch): the 11 palette colours are variables in `:root` of `src/web/styles.css` and every rule uses `var(--color-*)`. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
 - Events: the sidebar entry `a[href="#events"]` (`Eventos`, `lang="es"`) opens `aside#events.events` (`Espacio para eventos`, `lang="es"`) in `main.panel` with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control.
 - Same origin: the page reaches the service only through the dev server's `/api` proxy; the
   service sends no CORS headers.

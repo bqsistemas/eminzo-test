@@ -87,14 +87,12 @@ describe("events", () => {
     expect(css).not.toMatch(/\.events[^{]*\{[^}]*position\s*:\s*(fixed|absolute)/);
   });
 
-  it("AC-5: one script, no button, details or input in the sidebar, no motion or tokens", () => {
+  it("AC-5: one script, no button, details or input in the sidebar, no motion", () => {
     expect(html.match(/<script\b/g)).toHaveLength(1);
     expect(html).toContain('<script type="module" src="./main.ts"></script>');
     expect(
       document.querySelector("nav.sidebar")?.querySelectorAll("button, details, input"),
     ).toHaveLength(0);
     expect(css).not.toMatch(/animation|transition|@keyframes/);
-    expect(css).not.toMatch(/(^|[;{\s])--[\w-]+\s*:/);
-    expect(css).not.toContain("var(");
   });
 });
