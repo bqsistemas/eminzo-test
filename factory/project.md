@@ -74,13 +74,14 @@ flags files a job adds or moves that no line mentions.
 
 - `src/shared/status.ts`: the status contract: `STATUS_PATH`, `StatusResponse` (`"ok" | "degraded"`) and the
   `isStatusResponse` runtime guard. No Node or DOM imports; both type checks compile it.
+- `src/shared/version.ts`: `SERVICE_VERSION`, the only place the service version is written; the panel and the service import it. No imports.
 - `src/server/app.ts`: `AppOptions`, `readDegraded()` (true only for `SERVICE_DEGRADED === "1"`) and `createApp(options)`, the `node:http` server (not listening): `GET /api/status`
   answers 200 JSON (`ok`, or `degraded` when created with `degraded: true`), another method 405 with `Allow: GET`, any other path 404; no CORS headers.
 - `src/server/main.ts`: service entry point: reads `SERVICE_PORT` and, once, `SERVICE_DEGRADED`, listens on `127.0.0.1`,
-  closes cleanly on SIGINT and SIGTERM.
+  writes `SERVICE_VERSION` in its startup line, closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
-- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and one link to `related-repositories.html`, the static `#greeting` and the `#service-status` live region.
+- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and one link to `related-repositories.html`, the static `#greeting`, the `#service-status` live region and the empty `#service-version` paragraph after it.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
 - `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
 - `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks both pages are emitted.
@@ -91,7 +92,9 @@ flags files a job adds or moves that no line mentions.
 - `src/web/greeting.test.ts`: reads the page and styles from disk to test the greeting.
 - `src/web/status.ts`: `loadStatus()` (never rejects, validates the body), `renderStatus()`
   (text only, `data-state`) and `mountStatus()`.
-- `src/web/main.ts`: panel entry: mounts the status region.
+- `src/web/version.ts`: `renderVersion()` writes `Service version: <SERVICE_VERSION>` with `textContent`.
+- `src/web/version.test.ts`, `test/version.test.ts`: the panel line, the shared constant and the service startup line.
+- `src/web/main.ts`: panel entry: mounts the status region and writes the version.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
   `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, `design.spec.ts` for the dark design), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks six free ports.
@@ -130,6 +133,7 @@ flags files a job adds or moves that no line mentions.
 - Stable ids and selectors: `#service-status` is the status region (`role="status"`,
   `aria-live="polite"`, `aria-atomic="true"`, `aria-busy` while loading). Its `data-state` is
   `loading`, `working`, `degraded` or `unavailable`; `degraded` has no CSS rule of its own and looks like the base `.status`. The text tells the state, the colour only reinforces it.
+- `#service-version` is a paragraph right after `#service-status`, outside the live region (no `role`, no `aria-*`). The script writes it once with `textContent` from `SERVICE_VERSION`; it does not depend on the state or on the API.
 - `#greeting` is a static, centered `Hola, Mundo` paragraph (`lang="es"`) before the status region; no
   `role`, no `aria-live`, not written by script.
 - Text is always written with `textContent`, never as HTML; nothing from a response body reaches

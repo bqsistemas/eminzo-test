@@ -1,4 +1,6 @@
 // Entry point of the service: `npm run dev:server` runs it from source.
+
+import { SERVICE_VERSION } from "../shared/version.ts";
 import { createApp, readDegraded } from "./app.ts";
 import { DEFAULT_SERVICE_PORT, LOOPBACK_HOST, readPort } from "./port.ts";
 
@@ -20,7 +22,7 @@ server.on("error", (error) => {
 });
 
 server.listen(port, LOOPBACK_HOST, () => {
-  console.log(`service: listening on http://${LOOPBACK_HOST}:${port}`);
+  console.log(`service: listening on http://${LOOPBACK_HOST}:${port} (version ${SERVICE_VERSION})`);
 });
 
 function shutdown(signal: NodeJS.Signals): void {
