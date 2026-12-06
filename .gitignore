@@ -11,3 +11,6 @@ dist/
 # Playwright output
 test-results/
 playwright-report/
+
+# local AI tooling
+.atl/
