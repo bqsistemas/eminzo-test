@@ -83,10 +83,13 @@ flags files a job adds or moves that no line mentions.
   writes `SERVICE_VERSION` in its startup line, closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
-- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and one link to `related-repositories.html`, the static `#greeting`, the `#service-status` live region and the empty `#service-version` paragraph after it.
+- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#greeting`, the `#service-status` live region and the empty `#service-version` paragraph after it.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
+- `src/web/demo-day.html`: Spanish page (`lang="es"`, no sidebar) with the empty `#demo-day-date` paragraph, a `<noscript>` fallback, a link back to the panel and its module script.
+- `src/web/demo-day.ts`: `formatToday(now)` (Spanish message with the local date) and `renderDemoDay(container, now)` (`textContent`); on load writes today's date into `#demo-day-date`.
+- `src/web/demo-day.test.ts`: tests the sidebar link, the page and the module with an injected date.
 - `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
-- `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks both pages are emitted.
+- `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks the three pages are emitted.
 - `src/web/styles.css`: the panel styles: dark palette as `:root` variables, font stacks, focus ring and the two-zone sidebar layout.
 - `src/web/theme.test.ts`: reads the styles from disk to test the palette variables.
 - `src/web/sidebar.test.ts`: reads the page and styles from disk to test the sidebar.
@@ -98,7 +101,7 @@ flags files a job adds or moves that no line mentions.
 - `src/web/version.test.ts`, `test/version.test.ts`: the panel line, the shared constant and the service startup line.
 - `src/web/main.ts`: panel entry: mounts the status region and writes the version.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
-  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, `design.spec.ts` for the dark design), the
+  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, demo day, `design.spec.ts` for the dark design), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks six free ports.
 - `playwright.config.ts`: Playwright: one Chromium project, `test/browser`, `*.spec.ts` only; starts
   two services (normal and `SERVICE_DEGRADED=1`) and three panels (one proxied to a dead port) with `webServer` on free loopback ports.
@@ -110,7 +113,7 @@ flags files a job adds or moves that no line mentions.
   service, panel and test configs.
 - `biome.json`: Biome lint and format; skips `dist/`, `node_modules/`, `.worktrees/`,
   `factory/jobs/`, tool-managed files (`factory/config.json`, `.claude/`, `.atl/`) and Markdown.
-- `vite.config.ts`: Vite: root `src/web`, build to `dist/web` with two HTML entries (`index.html`, `related-repositories.html`), loopback dev server with the `/api`
+- `vite.config.ts`: Vite: root `src/web`, build to `dist/web` with three HTML entries (`index.html`, `related-repositories.html`, `demo-day.html`), loopback dev server with the `/api`
   proxy.
 - `vitest.config.ts`: Vitest: tests only under `src/` and `test/`.
 - `README.md`: what the project is, requirements, install, run and check commands.
@@ -128,10 +131,11 @@ flags files a job adds or moves that no line mentions.
 
 ## UI contract
 
-- Two pages. `src/web/index.html` is the panel, `lang="en"`; all its UI copy is English, except the `#greeting`
-  paragraph and the `Eventos` and related-repositories sidebar entries, which are Spanish and carry `lang="es"`.
+- Three pages. `src/web/index.html` is the panel, `lang="en"`; all its UI copy is English, except the `#greeting`
+  paragraph and the `Eventos`, related-repositories and `Demo Day` sidebar entries, which are Spanish and carry `lang="es"`.
   `src/web/related-repositories.html` is a static page, `lang="es"`, no script, with fictional repositories
   (`ul.repo-list`, `li.repo`) on example domains only and a link back to the panel; it has no sidebar.
+  `src/web/demo-day.html` is a Spanish page (`lang="es"`, no sidebar) whose `demo-day.ts` module writes today's local date (browser clock, once) into `#demo-day-date` with `textContent`; `<noscript>` gives a fallback and a link goes back to the panel.
 - Stable ids and selectors: `#service-status` is the status region (`role="status"`,
   `aria-live="polite"`, `aria-atomic="true"`, `aria-busy` while loading). Its `data-state` is
   `loading`, `working`, `degraded` or `unavailable`; `degraded` has no CSS rule of its own and looks like the base `.status`. The text tells the state, the colour only reinforces it.
@@ -145,7 +149,7 @@ flags files a job adds or moves that no line mentions.
   narrow screens; no animation.
 - Sidebar: `nav.sidebar` with an accessible name, before `main.panel`. Stable selectors:
   `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). Each entry is one
-  anchor link to an id that exists in the page, except one entry that navigates to `related-repositories.html`; no script, no collapse button. Dark mode is the default (no light theme, no theme switch): the 11 palette colours are variables in `:root` of `src/web/styles.css` and every rule uses `var(--color-*)`. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
+  anchor link to an id that exists in the page, except two entries that navigate to `related-repositories.html` and `demo-day.html`; no script, no collapse button. Dark mode is the default (no light theme, no theme switch): the 11 palette colours are variables in `:root` of `src/web/styles.css` and every rule uses `var(--color-*)`. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
 - Events: the sidebar entry `a[href="#events"]` (`Eventos`, `lang="es"`) opens `aside#events.events` (`Espacio para eventos`, `lang="es"`) in `main.panel` with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control.
 - Same origin: the page reaches the service only through the dev server's `/api` proxy; the
   service sends no CORS headers.

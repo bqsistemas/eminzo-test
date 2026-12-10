@@ -20,6 +20,7 @@ export default defineConfig(() => {
         input: [
           fileURLToPath(new URL("./src/web/index.html", import.meta.url)),
           fileURLToPath(new URL("./src/web/related-repositories.html", import.meta.url)),
+          fileURLToPath(new URL("./src/web/demo-day.html", import.meta.url)),
         ],
       },
     },

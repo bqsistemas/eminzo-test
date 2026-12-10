@@ -77,11 +77,11 @@ describe("sidebar", () => {
       ?.closest(".sidebar-group");
     expect(group?.querySelector('a[href="#service-status"]')).not.toBeNull();
     const pageLinks = hrefs.filter((href) => !href.startsWith("#"));
-    expect(pageLinks).toHaveLength(1);
-    expect(new URL(pageLinks[0] ?? "", "http://host/index.html").pathname).toBe(
-      "/related-repositories.html",
-    );
+    expect(
+      pageLinks.map((href) => new URL(href, "http://host/index.html").pathname).sort(),
+    ).toEqual(["/demo-day.html", "/related-repositories.html"]);
     expect(existsSync(join(here, "related-repositories.html"))).toBe(true);
+    expect(existsSync(join(here, "demo-day.html"))).toBe(true);
     for (const href of hrefs.filter((h) => h.startsWith("#"))) {
       expect(href).toMatch(/^#[^\s#]+$/);
       const id = href.slice(1);
