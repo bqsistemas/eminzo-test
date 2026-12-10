@@ -60,14 +60,23 @@ describe("demo day", () => {
     expect(el.textContent).toBe(text);
   });
 
-  it("AC-4: the text is written as text and creates no child element", () => {
+  it("AC-4: the text is written as text, never through innerHTML, and creates no child", () => {
     const el = document.createElement("p");
     el.innerHTML = "<b>previo</b>";
-    renderDemoDay(el, new Date(2026, 11, 10));
+    Object.defineProperty(el, "innerHTML", {
+      set() {
+        throw new Error("innerHTML must not be used");
+      },
+    });
+    const now = new Date(2026, 11, 10);
+    renderDemoDay(el, now);
     expect(el.children).toHaveLength(0);
+    expect(el.textContent).toBe(formatToday(now));
+    // Characters that would be HTML stay literal when written with textContent.
     const hostile = document.createElement("p");
     hostile.textContent = "<img src=x onerror=alert(1)>";
     expect(hostile.children).toHaveLength(0);
-    expect(el.textContent).not.toContain("<");
+    expect(hostile.textContent).toBe("<img src=x onerror=alert(1)>");
   });
+});
 });
