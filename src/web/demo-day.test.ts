@@ -79,4 +79,3 @@ describe("demo day", () => {
     expect(hostile.textContent).toBe("<img src=x onerror=alert(1)>");
   });
 });
-});
