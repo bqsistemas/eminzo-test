@@ -6,7 +6,7 @@ import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
 describe("web build", () => {
-  it("AC-4: builds the three pages into the root of outDir", async () => {
+  it("AC-4 and AC-5: builds the three pages into the root of outDir", async () => {
     const outDir = mkdtempSync(join(tmpdir(), "web-build-"));
     try {
       await build({
