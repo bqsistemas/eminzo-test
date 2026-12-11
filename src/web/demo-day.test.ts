@@ -117,7 +117,7 @@ describe("demo day", () => {
     document.body.append(...doc.body.childNodes);
     const metaphor = document.querySelector("#eminzo-metaphor") as Element;
     const before = metaphor.textContent;
-    const date = document.querySelector("#demo-day-date") as Element;
+    const date = document.querySelector("#demo-day-date") as HTMLElement;
     const now = new Date(2026, 11, 10);
     renderDemoDay(date, now);
     expect(date.textContent).toBe(formatToday(now));
