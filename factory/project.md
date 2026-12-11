@@ -85,7 +85,7 @@ flags files a job adds or moves that no line mentions.
   `src/server/main.ts` and `vite.config.ts`.
 - `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#greeting`, the `#service-status` live region and the empty `#service-version` paragraph after it.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
-- `src/web/demo-day.html`: Spanish page (`lang="es"`, no sidebar) with the empty `#demo-day-date` paragraph, a `<noscript>` fallback, a link back to the panel and its module script.
+- `src/web/demo-day.html`: Spanish page (`lang="es"`, no sidebar) with the empty `#demo-day-date` paragraph, a `<noscript>` fallback, the static `#eminzo-metaphor` paragraph (a short Spanish metaphor of what Eminzo is, written in the HTML), a link back to the panel and its module script.
 - `src/web/demo-day.ts`: `formatToday(now)` (Spanish message with the local date) and `renderDemoDay(container, now)` (`textContent`); on load writes today's date into `#demo-day-date`.
 - `src/web/demo-day.test.ts`: tests the sidebar link, the page and the module with an injected date.
 - `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
@@ -135,7 +135,7 @@ flags files a job adds or moves that no line mentions.
   paragraph and the `Eventos`, related-repositories and `Demo Day` sidebar entries, which are Spanish and carry `lang="es"`.
   `src/web/related-repositories.html` is a static page, `lang="es"`, no script, with fictional repositories
   (`ul.repo-list`, `li.repo`) on example domains only and a link back to the panel; it has no sidebar.
-  `src/web/demo-day.html` is a Spanish page (`lang="es"`, no sidebar) whose `demo-day.ts` module writes today's local date (browser clock, once) into `#demo-day-date` with `textContent`; `<noscript>` gives a fallback and a link goes back to the panel.
+  `src/web/demo-day.html` is a Spanish page (`lang="es"`, no sidebar) whose `demo-day.ts` module writes today's local date (browser clock, once) into `#demo-day-date` with `textContent`; `<noscript>` gives a fallback, a static paragraph `#eminzo-metaphor` shows a short Spanish metaphor of Eminzo below the date, and a link goes back to the panel.
 - Stable ids and selectors: `#service-status` is the status region (`role="status"`,
   `aria-live="polite"`, `aria-atomic="true"`, `aria-busy` while loading). Its `data-state` is
   `loading`, `working`, `degraded` or `unavailable`; `degraded` has no CSS rule of its own and looks like the base `.status`. The text tells the state, the colour only reinforces it.
