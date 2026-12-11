@@ -78,4 +78,50 @@ describe("demo day", () => {
     expect(hostile.children).toHaveLength(0);
     expect(hostile.textContent).toBe("<img src=x onerror=alert(1)>");
   });
+  it("AC-1: there is one non-empty metaphor paragraph of one or two sentences", () => {
+    const found = parse(pageHtml).querySelectorAll("#eminzo-metaphor");
+    expect(found).toHaveLength(1);
+    const p = found[0] as Element;
+    expect(p.tagName).toBe("P");
+    const text = p.textContent?.trim() ?? "";
+    expect(text).not.toBe("");
+    const sentences = text.split(/[.!?]+(?:\s+|$)/).filter((x) => x.trim() !== "");
+    expect(sentences.length).toBeGreaterThanOrEqual(1);
+    expect(sentences.length).toBeLessThanOrEqual(2);
+  });
+
+  it("AC-2: the metaphor comes after the date and before the back link", () => {
+    const doc = parse(pageHtml);
+    const date = doc.querySelector("#demo-day-date") as Element;
+    const metaphor = doc.querySelector("#eminzo-metaphor") as Element;
+    const back = doc.querySelector("a") as Element;
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(date.compareDocumentPosition(metaphor) & after).toBeTruthy();
+    expect(metaphor.compareDocumentPosition(back) & after).toBeTruthy();
+  });
+
+  it("AC-3: the metaphor has no links or child elements, the date is empty, one link to index.html", () => {
+    const doc = parse(pageHtml);
+    const metaphor = doc.querySelector("#eminzo-metaphor") as Element;
+    expect(metaphor.children).toHaveLength(0);
+    expect(metaphor.querySelector("a")).toBeNull();
+    expect(doc.querySelector("#demo-day-date")?.textContent).toBe("");
+    const links = [...doc.querySelectorAll("a")];
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("./index.html");
+  });
+
+  it("AC-4: rendering the date leaves the metaphor intact and writes only to the date", () => {
+    document.body.innerHTML = "";
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    document.body.append(...doc.body.childNodes);
+    const metaphor = document.querySelector("#eminzo-metaphor") as Element;
+    const before = metaphor.textContent;
+    const date = document.querySelector("#demo-day-date") as Element;
+    const now = new Date(2026, 11, 10);
+    renderDemoDay(date, now);
+    expect(date.textContent).toBe(formatToday(now));
+    expect(metaphor.textContent).toBe(before);
+    expect(metaphor.textContent).not.toBe("");
+  });
 });
