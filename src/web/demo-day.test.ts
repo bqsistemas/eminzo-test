@@ -125,3 +125,59 @@ describe("demo day", () => {
     expect(metaphor.textContent).not.toBe("");
   });
 });
+
+describe("demo day pipeline metaphor", () => {
+  const stages = ["intake", "spec", "build", "gate", "revisión", "aprobación", "merge"];
+
+  it("AC-5: #eminzo-pipeline-metaphor exists once, is a p.panel-intro and is not empty", () => {
+    const found = parse(pageHtml).querySelectorAll("#eminzo-pipeline-metaphor");
+    expect(found).toHaveLength(1);
+    const p = found[0] as Element;
+    expect(p.tagName).toBe("P");
+    expect(p.classList.contains("panel-intro")).toBe(true);
+    expect(p.textContent?.trim()).not.toBe("");
+  });
+
+  it("AC-6: the pipeline metaphor comes after #eminzo-metaphor and before the back link", () => {
+    const doc = parse(pageHtml);
+    const metaphor = doc.querySelector("#eminzo-metaphor") as Element;
+    const pipeline = doc.querySelector("#eminzo-pipeline-metaphor") as Element;
+    const back = doc.querySelector("a") as Element;
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(metaphor.compareDocumentPosition(pipeline) & after).toBeTruthy();
+    expect(pipeline.compareDocumentPosition(back) & after).toBeTruthy();
+  });
+
+  it("AC-7: the pipeline metaphor has no children or links, one link to index.html remains", () => {
+    const doc = parse(pageHtml);
+    const pipeline = doc.querySelector("#eminzo-pipeline-metaphor") as Element;
+    expect(pipeline.children).toHaveLength(0);
+    expect(pipeline.querySelector("a")).toBeNull();
+    const links = [...doc.querySelectorAll("a")];
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("./index.html");
+  });
+
+  it("AC-8: the text names the seven stages in order", () => {
+    const text = (
+      parse(pageHtml).querySelector("#eminzo-pipeline-metaphor")?.textContent ?? ""
+    ).toLowerCase();
+    let from = 0;
+    for (const stage of stages) {
+      const at = text.indexOf(stage, from);
+      expect(at, stage).toBeGreaterThanOrEqual(0);
+      from = at + stage.length;
+    }
+  });
+
+  it("AC-9: renderDemoDay leaves the pipeline metaphor unchanged and not empty", () => {
+    document.body.innerHTML = "";
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    document.body.append(...doc.body.childNodes);
+    const pipeline = document.querySelector("#eminzo-pipeline-metaphor") as Element;
+    const before = pipeline.textContent;
+    renderDemoDay(document.querySelector("#demo-day-date") as HTMLElement, new Date(2026, 11, 10));
+    expect(pipeline.textContent).toBe(before);
+    expect(pipeline.textContent?.trim()).not.toBe("");
+  });
+});
