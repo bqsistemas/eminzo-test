@@ -227,7 +227,11 @@ test("AC-6: font stacks, same-origin requests and no pictographs", async ({ page
     expect(await family("body")).toMatch(/^"?IBM Plex Sans"?,.*sans-serif$/);
     expect(await family(".panel-intro")).toMatch(/^"?IBM Plex Sans"?,.*sans-serif$/);
     expect(new Set(origins)).toEqual(new Set([new URL(url).origin]));
-    const text = await page.evaluate(() => document.body.innerText);
+    // The simulated session user (AC-1 of job 047) carries the one allowed emoji.
+    const text = await page.evaluate(() => {
+      document.querySelector(".sidebar-user-icon")?.remove();
+      return document.body.innerText;
+    });
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   }
 
