@@ -143,4 +143,33 @@ describe("sidebar", () => {
     expect(outline).not.toMatch(/^(none|0)(\s|$)/);
     expect(all.some((r) => /\.sidebar[^,{]*a:hover/.test(r.selector))).toBe(true);
   });
+
+  it("AC-1: #session-user is the last child of nav.sidebar with the name and a hidden emoji", () => {
+    const blocks = document.querySelectorAll("#session-user");
+    expect(blocks).toHaveLength(1);
+    const block = blocks[0] as HTMLElement;
+    expect(nav().lastElementChild).toBe(block);
+    expect(block.parentElement).toBe(nav());
+    expect(block.textContent).toContain("Jhon Barrantes");
+    const icon = block.querySelector(".sidebar-user-icon");
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(icon?.textContent?.trim()).not.toBe("");
+    expect(block.querySelectorAll("a, button, details, input")).toHaveLength(0);
+  });
+
+  it("AC-2: from 48rem the sidebar is a column with a height and the user block sits at the bottom", () => {
+    const sidebar = rules().find(
+      (r) => r.inMedia && r.selector === ".sidebar" && /48rem/.test(r.media),
+    );
+    expect(sidebar?.body).toMatch(/display:\s*flex/);
+    expect(sidebar?.body).toMatch(/flex-direction:\s*column/);
+    expect(sidebar?.body).toMatch(/(^|[;\s])height:\s*100vh/);
+    const user = rules().find(
+      (r) => r.inMedia && r.selector === ".sidebar-user" && /48rem/.test(r.media),
+    );
+    expect(user?.body).toMatch(/margin-top:\s*auto/);
+    for (const r of rules().filter((x) => x.selector.includes(".sidebar-user"))) {
+      expect(r.body).not.toMatch(/position\s*:\s*(fixed|absolute)/);
+    }
+  });
 });
