@@ -90,3 +90,63 @@ async function expectVersionBelow(page: Page): Promise<void> {
   if (statusBox === null || versionBox === null) throw new Error("no bounding box");
   expect(versionBox.y).toBeGreaterThanOrEqual(statusBox.y + statusBox.height);
 }
+
+for (const [label, env, state] of [
+  ["working", PANEL_UP_ENV, "working"],
+  ["degraded", PANEL_DEGRADED_ENV, "degraded"],
+  ["unavailable", PANEL_DOWN_ENV, "unavailable"],
+] as const) {
+  test(`AC-5: the panel shows how long ago the status was checked when it is ${label}`, async ({
+    page,
+  }) => {
+    await page.goto(panelUrl(env));
+    await expect(page.locator("#service-status")).toHaveAttribute("data-state", state, {
+      timeout: FINAL_STATE_TIMEOUT_MS,
+    });
+    const age = page.locator("#status-age");
+    await expect(age).toBeVisible();
+    await expect(age).toHaveText(/^Consultado hace \d+ s$/);
+    await expect(page.locator("#service-status")).not.toContainText("Consultado");
+    const first = await age.textContent();
+    await expect(age).not.toHaveText(first ?? "", { timeout: 5000 });
+    const versionBox = await page.locator("#service-version").boundingBox();
+    const ageBox = await age.boundingBox();
+    if (versionBox === null || ageBox === null) throw new Error("no bounding box");
+    expect(ageBox.y).toBeGreaterThanOrEqual(versionBox.y + versionBox.height);
+  });
+}
+
+test("AC-5: #status-age is not visible while the status is loading", async ({ page }) => {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/status", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(panelUrl(PANEL_UP_ENV));
+  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "loading");
+  await expect(page.locator("#status-age")).toBeHidden();
+  release();
+  await expect(page.locator("#status-age")).toBeVisible();
+});
+
+for (const [label, env] of [
+  ["up", PANEL_UP_ENV],
+  ["down", PANEL_DOWN_ENV],
+] as const) {
+  test(`AC-6: the panel queries /api/status only once while the service is ${label}`, async ({
+    page,
+  }) => {
+    let requests = 0;
+    await page.route("**/api/status", async (route) => {
+      requests += 1;
+      await route.continue();
+    });
+    await page.goto(panelUrl(env));
+    await expect(page.locator("#status-age")).toBeVisible({ timeout: FINAL_STATE_TIMEOUT_MS });
+    await page.waitForTimeout(3500);
+    expect(requests).toBe(1);
+  });
+}
