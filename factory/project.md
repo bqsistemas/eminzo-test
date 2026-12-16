@@ -83,7 +83,7 @@ flags files a job adds or moves that no line mentions.
   writes `SERVICE_VERSION` in its startup line, closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
-- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#greeting`, the `#service-status` live region, the empty `#service-version` paragraph after it and the hidden `#status-age` paragraph (`lang="es"`) after that.
+- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#session-user` block (simulated user, emoji and `Jhon Barrantes`) as its last child, the static `#greeting`, the `#service-status` live region, the empty `#service-version` paragraph after it and the hidden `#status-age` paragraph (`lang="es"`) after that.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
 - `src/web/demo-day.html`: Spanish page (`lang="es"`, no sidebar) with the empty `#demo-day-date` paragraph, a `<noscript>` fallback, the static `#eminzo-metaphor` paragraph (a short Spanish metaphor of what Eminzo is, written in the HTML), the static `#eminzo-pipeline-metaphor` paragraph after it (a metaphor of an order going through the seven pipeline stages), a link back to the panel and its module script.
 - `src/web/demo-day.ts`: `formatToday(now)` (Spanish message with the local date) and `renderDemoDay(container, now)` (`textContent`); on load writes today's date into `#demo-day-date`.
@@ -150,7 +150,7 @@ flags files a job adds or moves that no line mentions.
   about 48rem the sidebar stacks above the content using CSS only. No horizontal overflow on
   narrow screens; no animation.
 - Sidebar: `nav.sidebar` with an accessible name, before `main.panel`. Stable selectors:
-  `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). Each entry is one
+  `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). `#session-user.sidebar-user` is the last child of the nav: a static, informational block (`span.sidebar-user-icon` with `aria-hidden="true"` and `span.sidebar-user-name` `Jhon Barrantes`, a simulated session user), not a group and not a link; from 48rem the sidebar is a column of `100vh` and the block sits at the bottom (`margin-top: auto`). Each entry is one
   anchor link to an id that exists in the page, except two entries that navigate to `related-repositories.html` and `demo-day.html`; no script, no collapse button. Dark mode is the default (no light theme, no theme switch): the 11 palette colours are variables in `:root` of `src/web/styles.css` and every rule uses `var(--color-*)`. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
 - Events: the sidebar entry `a[href="#events"]` (`Eventos`, `lang="es"`) opens `aside#events.events` (`Espacio para eventos`, `lang="es"`) in `main.panel` with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control.
 - Same origin: the page reaches the service only through the dev server's `/api` proxy; the
