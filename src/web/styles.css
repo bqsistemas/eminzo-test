@@ -185,6 +185,12 @@ h1 {
   color: var(--color-muted-foreground);
 }
 
+.status-age {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+}
+
 .events {
   display: none;
 }

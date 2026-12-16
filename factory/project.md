@@ -15,7 +15,7 @@ when a change alters the stack, the commands or the modules; the gate flags a
 ## Product and functional context
 
 - Confirmed: one end-to-end flow. The panel (`src/web/`) queries `GET /api/status` once when the
-  page opens and shows one of four states: checking (loading), working, degraded, unavailable. The service
+  page opens and shows one of four states: checking (loading), working, degraded, unavailable. When the query ends it also shows how long ago it was made, a text updated every second in the browser (the query stays a single one). The service
   (`src/server/`) answers `{ "status": "ok" }`, or `{ "status": "degraded" }` when it started with `SERVICE_DEGRADED=1`. The route and the body shape live in one module,
   `src/shared/status.ts`; the service implements it and the panel consumes and validates it.
 - Confirmed: no authentication, persistence, other routes or screens, periodic refresh, retry,
@@ -83,7 +83,7 @@ flags files a job adds or moves that no line mentions.
   writes `SERVICE_VERSION` in its startup line, closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
-- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#greeting`, the `#service-status` live region and the empty `#service-version` paragraph after it.
+- `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#greeting`, the `#service-status` live region, the empty `#service-version` paragraph after it and the hidden `#status-age` paragraph (`lang="es"`) after that.
 - `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
 - `src/web/demo-day.html`: Spanish page (`lang="es"`, no sidebar) with the empty `#demo-day-date` paragraph, a `<noscript>` fallback, the static `#eminzo-metaphor` paragraph (a short Spanish metaphor of what Eminzo is, written in the HTML), the static `#eminzo-pipeline-metaphor` paragraph after it (a metaphor of an order going through the seven pipeline stages), a link back to the panel and its module script.
 - `src/web/demo-day.ts`: `formatToday(now)` (Spanish message with the local date) and `renderDemoDay(container, now)` (`textContent`); on load writes today's date into `#demo-day-date`.
@@ -99,7 +99,8 @@ flags files a job adds or moves that no line mentions.
   (text only, `data-state`) and `mountStatus()`.
 - `src/web/version.ts`: `renderVersion()` writes `Service version: <SERVICE_VERSION>` with `textContent`.
 - `src/web/version.test.ts`, `test/version.test.ts`: the panel line, the shared constant and the service startup line.
-- `src/web/main.ts`: panel entry: mounts the status region and writes the version.
+- `src/web/main.ts`: panel entry: mounts the status region, writes the version and, when the query ends, shows `#status-age`.
+- `src/web/status-age.ts`, `src/web/status-age.test.ts`: `formatStatusAge(elapsedMs)` (`Consultado hace <n> s`, via `formatDuration`) and `showStatusAge()`, which shows `#status-age` and rewrites it every second from the browser clock; the test also checks the `index.html` markup.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
   `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, demo day, `design.spec.ts` for the dark design), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks six free ports.
@@ -140,6 +141,7 @@ flags files a job adds or moves that no line mentions.
   `aria-live="polite"`, `aria-atomic="true"`, `aria-busy` while loading). Its `data-state` is
   `loading`, `working`, `degraded` or `unavailable`; `degraded` has no CSS rule of its own and looks like the base `.status`. The text tells the state, the colour only reinforces it.
 - `#service-version` is a paragraph right after `#service-status`, outside the live region (no `role`, no `aria-*`). The script writes it once with `textContent` from `SERVICE_VERSION`; it does not depend on the state or on the API.
+- `#status-age` is a paragraph (`lang="es"`) right after `#service-version`, outside the live region (no `role`, no `aria-*`), `hidden` while the state is `loading`. When the query ends (any result) the script shows it and writes `Consultado hace <n> s` with `textContent`, updated every second from the browser clock; the query itself stays a single one.
 - `#greeting` is a static, centered `Hola, Mundo` paragraph (`lang="es"`) before the status region; no
   `role`, no `aria-live`, not written by script.
 - Text is always written with `textContent`, never as HTML; nothing from a response body reaches
