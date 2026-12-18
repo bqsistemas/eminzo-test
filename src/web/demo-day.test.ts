@@ -181,3 +181,59 @@ describe("demo day pipeline metaphor", () => {
     expect(pipeline.textContent?.trim()).not.toBe("");
   });
 });
+
+describe("demo day agents metaphor", () => {
+  const roles = ["intake", "spec writer", "builder", "reviewers", "approver"];
+
+  it("AC-1: #eminzo-agents-metaphor exists once, is a p.panel-intro and is not empty", () => {
+    const found = parse(pageHtml).querySelectorAll("#eminzo-agents-metaphor");
+    expect(found).toHaveLength(1);
+    const p = found[0] as Element;
+    expect(p.tagName).toBe("P");
+    expect(p.classList.contains("panel-intro")).toBe(true);
+    expect(p.textContent?.trim()).not.toBe("");
+  });
+
+  it("AC-2: the agents metaphor comes after the pipeline metaphor and before the back link", () => {
+    const doc = parse(pageHtml);
+    const pipeline = doc.querySelector("#eminzo-pipeline-metaphor") as Element;
+    const agents = doc.querySelector("#eminzo-agents-metaphor") as Element;
+    const back = doc.querySelector("a") as Element;
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(pipeline.compareDocumentPosition(agents) & after).toBeTruthy();
+    expect(agents.compareDocumentPosition(back) & after).toBeTruthy();
+  });
+
+  it("AC-3: the agents metaphor has no children or links, one link to index.html remains", () => {
+    const doc = parse(pageHtml);
+    const agents = doc.querySelector("#eminzo-agents-metaphor") as Element;
+    expect(agents.children).toHaveLength(0);
+    expect(agents.querySelector("a")).toBeNull();
+    const links = [...doc.querySelectorAll("a")];
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("./index.html");
+  });
+
+  it("AC-4: the text names the agent roles in order", () => {
+    const text = (
+      parse(pageHtml).querySelector("#eminzo-agents-metaphor")?.textContent ?? ""
+    ).toLowerCase();
+    let from = 0;
+    for (const role of roles) {
+      const at = text.indexOf(role, from);
+      expect(at, role).toBeGreaterThanOrEqual(0);
+      from = at + role.length;
+    }
+  });
+
+  it("AC-5: renderDemoDay leaves the agents metaphor unchanged and not empty", () => {
+    document.body.innerHTML = "";
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    document.body.append(...doc.body.childNodes);
+    const agents = document.querySelector("#eminzo-agents-metaphor") as Element;
+    const before = agents.textContent;
+    renderDemoDay(document.querySelector("#demo-day-date") as HTMLElement, new Date(2026, 11, 10));
+    expect(agents.textContent).toBe(before);
+    expect(agents.textContent?.trim()).not.toBe("");
+  });
+});
