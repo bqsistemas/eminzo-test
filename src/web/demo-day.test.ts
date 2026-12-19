@@ -237,3 +237,61 @@ describe("demo day agents metaphor", () => {
     expect(agents.textContent?.trim()).not.toBe("");
   });
 });
+
+describe("demo day English metaphors", () => {
+  const pairs = [
+    ["eminzo-metaphor", "eminzo-metaphor-en"],
+    ["eminzo-pipeline-metaphor", "eminzo-pipeline-metaphor-en"],
+    ["eminzo-agents-metaphor", "eminzo-agents-metaphor-en"],
+  ] as const;
+  const stagesEn = ["intake", "spec", "build", "gate", "review", "approval", "merge"];
+  const rolesEn = ["intake", "spec writer", "builder", "reviewers", "approver"];
+
+  function inOrder(text: string, words: string[]): void {
+    let from = 0;
+    for (const w of words) {
+      const at = text.indexOf(w, from);
+      expect(at, w).toBeGreaterThanOrEqual(0);
+      from = at + w.length;
+    }
+  }
+
+  it("AC-1: each Spanish metaphor is followed by one non-empty p.panel-intro[lang=en] and the page stays es", () => {
+    const doc = parse(pageHtml);
+    expect(doc.documentElement.getAttribute("lang")).toBe("es");
+    for (const [es, en] of pairs) {
+      const found = doc.querySelectorAll(`#${en}`);
+      expect(found, en).toHaveLength(1);
+      const p = found[0] as Element;
+      expect(p.matches('p.panel-intro[lang="en"]')).toBe(true);
+      expect(p.textContent?.trim()).not.toBe("");
+      expect(p.children).toHaveLength(0);
+      expect(p.querySelector("a")).toBeNull();
+      expect(doc.querySelector(`#${es}`)?.nextElementSibling).toBe(p);
+      expect(doc.querySelector(`#${es}`)?.getAttribute("lang")).toBeNull();
+    }
+  });
+
+  it("AC-2: the English pipeline names the seven stages and the agents the roles, in order", () => {
+    const doc = parse(pageHtml);
+    const text = (id: string) => (doc.querySelector(`#${id}`)?.textContent ?? "").toLowerCase();
+    inOrder(text("eminzo-pipeline-metaphor-en"), stagesEn);
+    inOrder(text("eminzo-agents-metaphor-en"), rolesEn);
+  });
+
+  it("AC-3: renderDemoDay leaves all six metaphors unchanged and writes only the date", () => {
+    document.body.innerHTML = "";
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    document.body.append(...doc.body.childNodes);
+    const ids = pairs.flat();
+    const before = ids.map((id) => document.querySelector(`#${id}`)?.outerHTML);
+    const html = document.body.innerHTML;
+    const date = document.querySelector("#demo-day-date") as HTMLElement;
+    const now = new Date(2026, 11, 10);
+    renderDemoDay(date, now);
+    expect(ids.map((id) => document.querySelector(`#${id}`)?.outerHTML)).toEqual(before);
+    expect(date.textContent).toBe(formatToday(now));
+    date.textContent = "";
+    expect(document.body.innerHTML).toBe(html);
+  });
+});
