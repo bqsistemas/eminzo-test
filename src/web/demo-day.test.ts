@@ -240,6 +240,47 @@ describe("demo day agents metaphor", () => {
 
 const ptIds = ["eminzo-metaphor-pt", "eminzo-pipeline-metaphor-pt", "eminzo-agents-metaphor-pt"];
 
+const frIds = ["eminzo-metaphor-fr", "eminzo-pipeline-metaphor-fr", "eminzo-agents-metaphor-fr"];
+
+describe("demo day French metaphors", () => {
+  const stagesFr = ["intake", "spec", "build", "gate", "revue", "approbation", "merge"];
+  const rolesFr = ["intake", "spec writer", "builder", "reviewers", "approver"];
+
+  function inOrderFr(text: string, words: string[]): void {
+    let from = 0;
+    for (const w of words) {
+      const i = text.indexOf(w, from);
+      expect(i, w).toBeGreaterThanOrEqual(0);
+      from = i + w.length;
+    }
+  }
+
+  it("AC-1: each Portuguese metaphor is followed by one non-empty p.panel-intro[lang=fr]", () => {
+    const doc = parse(pageHtml);
+    ["eminzo-metaphor", "eminzo-pipeline-metaphor", "eminzo-agents-metaphor"].forEach((base, i) => {
+      const fr = frIds[i] as string;
+      const found = doc.querySelectorAll(`#${fr}`);
+      expect(found, fr).toHaveLength(1);
+      const p = found[0] as Element;
+      expect(p.matches('p.panel-intro.metaphor[lang="fr"]')).toBe(true);
+      expect(p.textContent?.trim()).not.toBe("");
+      expect(p.children).toHaveLength(0);
+      expect(doc.querySelector(`#${base}-pt`)?.nextElementSibling).toBe(p);
+    });
+  });
+
+  it("AC-1: the French label closes the selector and stages and roles come in order", () => {
+    const doc = parse(pageHtml);
+    const labels = [...doc.querySelectorAll("#metaphor-language label")];
+    const last = labels[labels.length - 1] as Element;
+    expect(last.getAttribute("for")).toBe("metaphor-lang-fr");
+    expect(last.getAttribute("lang")).toBe("fr");
+    const text = (id: string) => (doc.querySelector(`#${id}`)?.textContent ?? "").toLowerCase();
+    inOrderFr(text("eminzo-pipeline-metaphor-fr"), stagesFr);
+    inOrderFr(text("eminzo-agents-metaphor-fr"), rolesFr);
+  });
+});
+
 describe("demo day Portuguese metaphors and language selector", () => {
   const stagesPt = ["intake", "spec", "build", "gate", "revisão", "aprovação", "merge"];
   const rolesPt = ["intake", "spec writer", "builder", "reviewers", "approver"];
@@ -288,6 +329,7 @@ describe("demo day Portuguese metaphors and language selector", () => {
       "metaphor-lang-es",
       "metaphor-lang-en",
       "metaphor-lang-pt",
+      "metaphor-lang-fr",
     ]);
     for (const r of radios) {
       expect(r.getAttribute("type")).toBe("radio");
@@ -346,11 +388,11 @@ describe("demo day English metaphors", () => {
     inOrder(text("eminzo-agents-metaphor-en"), rolesEn);
   });
 
-  it("AC-2: renderDemoDay leaves all nine metaphors and the selector unchanged and writes only the date", () => {
+  it("AC-2: renderDemoDay leaves all twelve metaphors and the selector unchanged and writes only the date", () => {
     document.body.innerHTML = "";
     const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
     document.body.append(...doc.body.childNodes);
-    const ids = [...pairs.flat(), ...ptIds, "metaphor-language"];
+    const ids = [...pairs.flat(), ...ptIds, ...frIds, "metaphor-language"];
     const before = ids.map((id) => document.querySelector(`#${id}`)?.outerHTML);
     const html = document.body.innerHTML;
     const date = document.querySelector("#demo-day-date") as HTMLElement;

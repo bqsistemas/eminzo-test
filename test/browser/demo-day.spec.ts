@@ -25,7 +25,7 @@ test("AC-6: the sidebar opens Demo Day with the fixed date and the back link ret
 });
 
 const demoDayUrl = (): string => new URL("demo-day.html", panelUrl()).href;
-const langs = ["es", "en", "pt"] as const;
+const langs = ["es", "en", "pt", "fr"] as const;
 const metaphorIds = (lang: string): string[] =>
   ["eminzo-metaphor", "eminzo-pipeline-metaphor", "eminzo-agents-metaphor"].map((id) =>
     lang === "es" ? `#${id}` : `#${id}-${lang}`,
@@ -53,6 +53,11 @@ test("AC-3: Demo Day shows one language at a time, switched with the keyboard", 
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#metaphor-lang-pt")).toBeChecked();
   await expectOnly(page, "pt");
+  // AC-2: French by keyboard.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#metaphor-lang-fr")).toBeChecked();
+  await expectOnly(page, "fr");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator("#metaphor-lang-es")).toBeChecked();
@@ -65,6 +70,9 @@ test("AC-4: reloading returns to Spanish and stores nothing", async ({ page, con
   await page.goto(demoDayUrl());
   await page.locator("#metaphor-lang-pt").check();
   await expectOnly(page, "pt");
+  // AC-3: French is not remembered after reload.
+  await page.locator("#metaphor-lang-fr").check();
+  await expectOnly(page, "fr");
   await page.reload();
   await expect(page.locator("#metaphor-lang-es")).toBeChecked();
   await expectOnly(page, "es");
@@ -81,6 +89,9 @@ test("AC-5: the selector works with JavaScript disabled", async ({ browser }) =>
     await expectOnly(page, "es");
     await page.locator("#metaphor-lang-pt").check();
     await expectOnly(page, "pt");
+    // AC-2: French by click without JavaScript.
+    await page.locator("#metaphor-lang-fr").check();
+    await expectOnly(page, "fr");
   } finally {
     await context.close();
   }
@@ -107,6 +118,19 @@ test("AC-6: radios show a 2px ring outline and 375px has no horizontal overflow"
       ring,
     };
   });
+  // AC-4: four options at 375px keep the ring (the fr radio too) and do not overflow.
+  await page.locator("#metaphor-lang-fr").focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  expect(
+    await page.locator("#metaphor-lang-fr").evaluate((el) => getComputedStyle(el).outlineStyle),
+  ).not.toBe("none");
+  const frOutline = await page.locator("#metaphor-lang-fr").evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { width: Number.parseFloat(s.outlineWidth), color: s.outlineColor };
+  });
+  expect(frOutline.width).toBeGreaterThanOrEqual(2);
+  expect(frOutline.color).toBe(outline.ring);
   expect(outline.width).toBeGreaterThanOrEqual(2);
   expect(outline.style).not.toBe("none");
   expect(outline.color).toBe(outline.ring);
@@ -116,6 +140,15 @@ test("AC-6: radios show a 2px ring outline and 375px has no horizontal overflow"
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     );
     expect(fits, l).toBe(true);
+    // AC-4: each radio shares a line with its label.
+    for (const id of langs) {
+      const radio = await page.locator(`#metaphor-lang-${id}`).boundingBox();
+      const label = await page.locator(`label[for="metaphor-lang-${id}"]`).boundingBox();
+      expect(
+        radio && label && radio.y < label.y + label.height && label.y < radio.y + radio.height,
+        id,
+      ).toBe(true);
+    }
   }
   const css = readFileSync(join(process.cwd(), "src/web/styles.css"), "utf8");
   expect(css).not.toMatch(/\btransition\b|\banimation\b|@keyframes/);
