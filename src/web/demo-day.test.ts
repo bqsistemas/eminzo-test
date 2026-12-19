@@ -238,6 +238,73 @@ describe("demo day agents metaphor", () => {
   });
 });
 
+const ptIds = ["eminzo-metaphor-pt", "eminzo-pipeline-metaphor-pt", "eminzo-agents-metaphor-pt"];
+
+describe("demo day Portuguese metaphors and language selector", () => {
+  const stagesPt = ["intake", "spec", "build", "gate", "revisão", "aprovação", "merge"];
+  const rolesPt = ["intake", "spec writer", "builder", "reviewers", "approver"];
+
+  function inOrderPt(text: string, words: string[]): void {
+    let from = 0;
+    for (const w of words) {
+      const i = text.indexOf(w, from);
+      expect(i, w).toBeGreaterThanOrEqual(0);
+      from = i + w.length;
+    }
+  }
+
+  it("AC-1: each English metaphor is followed by one non-empty p.panel-intro[lang=pt]", () => {
+    const doc = parse(pageHtml);
+    expect(doc.documentElement.getAttribute("lang")).toBe("es");
+    ["eminzo-metaphor", "eminzo-pipeline-metaphor", "eminzo-agents-metaphor"].forEach((es, i) => {
+      const pt = ptIds[i] as string;
+      const found = doc.querySelectorAll(`#${pt}`);
+      expect(found, pt).toHaveLength(1);
+      const p = found[0] as Element;
+      expect(p.matches('p.panel-intro[lang="pt"]')).toBe(true);
+      expect(p.textContent?.trim()).not.toBe("");
+      expect(p.children).toHaveLength(0);
+      expect(doc.querySelector(`#${es}-en`)?.nextElementSibling).toBe(p);
+      expect(doc.querySelector(`#${es}`)?.getAttribute("lang")).toBeNull();
+    });
+  });
+
+  it("AC-1: the Portuguese pipeline names the stages and the agents the roles, in order", () => {
+    const doc = parse(pageHtml);
+    const text = (id: string) => (doc.querySelector(`#${id}`)?.textContent ?? "").toLowerCase();
+    inOrderPt(text("eminzo-pipeline-metaphor-pt"), stagesPt);
+    inOrderPt(text("eminzo-agents-metaphor-pt"), rolesPt);
+  });
+
+  it("AC-2: a fieldset with legend and three named radios sits between the date and the metaphors", () => {
+    const doc = parse(pageHtml);
+    const fs = doc.querySelector("fieldset#metaphor-language") as Element;
+    expect(fs).not.toBeNull();
+    expect(fs.querySelector("legend")?.textContent?.trim()).not.toBe("");
+    expect(fs.previousElementSibling?.matches("noscript")).toBe(true);
+    expect(fs.nextElementSibling?.id).toBe("eminzo-metaphor");
+    const radios = [...fs.querySelectorAll("input")];
+    expect(radios.map((r) => r.id)).toEqual([
+      "metaphor-lang-es",
+      "metaphor-lang-en",
+      "metaphor-lang-pt",
+    ]);
+    for (const r of radios) {
+      expect(r.getAttribute("type")).toBe("radio");
+      expect(r.getAttribute("name")).toBe("metaphor-lang");
+      expect(r.getAttribute("autocomplete")).toBe("off");
+      expect(fs.querySelector(`label[for="${r.id}"]`)).not.toBeNull();
+    }
+    expect(radios.filter((r) => r.hasAttribute("checked")).map((r) => r.id)).toEqual([
+      "metaphor-lang-es",
+    ]);
+    expect(doc.querySelectorAll("a")).toHaveLength(1);
+    expect(doc.querySelectorAll("script")).toHaveLength(1);
+    const dateIdx = pageHtml.indexOf('id="demo-day-date"');
+    expect(dateIdx).toBeLessThan(pageHtml.indexOf('id="metaphor-language"'));
+  });
+});
+
 describe("demo day English metaphors", () => {
   const pairs = [
     ["eminzo-metaphor", "eminzo-metaphor-en"],
@@ -279,11 +346,11 @@ describe("demo day English metaphors", () => {
     inOrder(text("eminzo-agents-metaphor-en"), rolesEn);
   });
 
-  it("AC-3: renderDemoDay leaves all six metaphors unchanged and writes only the date", () => {
+  it("AC-2: renderDemoDay leaves all nine metaphors and the selector unchanged and writes only the date", () => {
     document.body.innerHTML = "";
     const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
     document.body.append(...doc.body.childNodes);
-    const ids = pairs.flat();
+    const ids = [...pairs.flat(), ...ptIds, "metaphor-language"];
     const before = ids.map((id) => document.querySelector(`#${id}`)?.outerHTML);
     const html = document.body.innerHTML;
     const date = document.querySelector("#demo-day-date") as HTMLElement;
