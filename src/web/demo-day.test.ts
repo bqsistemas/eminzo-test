@@ -250,9 +250,9 @@ describe("demo day English metaphors", () => {
   function inOrder(text: string, words: string[]): void {
     let from = 0;
     for (const w of words) {
-      const at = text.indexOf(w, from);
-      expect(at, w).toBeGreaterThanOrEqual(0);
-      from = at + w.length;
+      const m = new RegExp(`\\b${w}\\b`).exec(text.slice(from));
+      expect(m, w).not.toBeNull();
+      from += (m as RegExpExecArray).index + w.length;
     }
   }
 
