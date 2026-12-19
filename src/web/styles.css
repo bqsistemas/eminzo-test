@@ -167,6 +167,13 @@ h1 {
   color: var(--color-muted-foreground);
 }
 
+/* A Spanish metaphor sits close to its English translation that follows it. */
+#eminzo-metaphor,
+#eminzo-pipeline-metaphor,
+#eminzo-agents-metaphor {
+  margin-bottom: 0.5rem;
+}
+
 .greeting {
   margin: 0 0 var(--space-3);
   text-align: center;
