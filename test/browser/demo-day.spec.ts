@@ -125,6 +125,12 @@ test("AC-6: radios show a 2px ring outline and 375px has no horizontal overflow"
   expect(
     await page.locator("#metaphor-lang-fr").evaluate((el) => getComputedStyle(el).outlineStyle),
   ).not.toBe("none");
+  const frOutline = await page.locator("#metaphor-lang-fr").evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { width: Number.parseFloat(s.outlineWidth), color: s.outlineColor };
+  });
+  expect(frOutline.width).toBeGreaterThanOrEqual(2);
+  expect(frOutline.color).toBe(outline.ring);
   expect(outline.width).toBeGreaterThanOrEqual(2);
   expect(outline.style).not.toBe("none");
   expect(outline.color).toBe(outline.ring);
@@ -134,6 +140,15 @@ test("AC-6: radios show a 2px ring outline and 375px has no horizontal overflow"
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     );
     expect(fits, l).toBe(true);
+    // AC-4: each radio shares a line with its label.
+    for (const id of langs) {
+      const radio = await page.locator(`#metaphor-lang-${id}`).boundingBox();
+      const label = await page.locator(`label[for="metaphor-lang-${id}"]`).boundingBox();
+      expect(
+        radio && label && radio.y < label.y + label.height && label.y < radio.y + radio.height,
+        id,
+      ).toBe(true);
+    }
   }
   const css = readFileSync(join(process.cwd(), "src/web/styles.css"), "utf8");
   expect(css).not.toMatch(/\btransition\b|\banimation\b|@keyframes/);

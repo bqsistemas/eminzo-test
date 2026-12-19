@@ -187,6 +187,10 @@ h1 {
   color: var(--color-foreground);
 }
 
+.metaphor-option {
+  white-space: nowrap;
+}
+
 .metaphor-language legend {
   padding: 0 0.5rem;
 }
