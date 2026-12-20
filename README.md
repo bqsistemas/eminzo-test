@@ -3,7 +3,8 @@
 A small TypeScript base: a Node.js service with one status query (`GET /api/status`) and a web
 panel that shows whether the service is working. The service and the panel share the type of that
 response (`src/shared/status.ts`), so changing it fails the panel's type check until the panel
-adapts.
+adapts. The service also answers an identity query (`GET /api/identity`, body
+`{ "name": "eminzo-test" }`, contract in `src/shared/identity.ts`) that the panel does not use.
 
 ## Requirements
 

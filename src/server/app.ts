@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { IDENTITY_PATH, type IdentityResponse, SERVICE_NAME } from "../shared/identity.ts";
 import { STATUS_PATH, type StatusResponse } from "../shared/status.ts";
 
 type ErrorResponse = { error: "not_found" | "method_not_allowed" | "internal_error" };
@@ -39,8 +40,13 @@ export function createApp(options: AppOptions = {}): Server {
   });
 }
 
-function route(request: IncomingMessage, response: ServerResponse, body: StatusResponse): void {
-  if (pathOf(request.url) !== STATUS_PATH) {
+/** Fixed for the life of the process; no mode, query or header changes it. */
+const IDENTITY: IdentityResponse = { name: SERVICE_NAME };
+
+function route(request: IncomingMessage, response: ServerResponse, status: StatusResponse): void {
+  const path = pathOf(request.url);
+  const body = path === STATUS_PATH ? status : path === IDENTITY_PATH ? IDENTITY : undefined;
+  if (body === undefined) {
     send(response, 404, { error: "not_found" });
     return;
   }
@@ -62,7 +68,7 @@ function pathOf(url: string | undefined): string {
 function send(
   response: ServerResponse,
   status: number,
-  body: StatusResponse | ErrorResponse,
+  body: StatusResponse | IdentityResponse | ErrorResponse,
 ): void {
   const json = JSON.stringify(body);
   response.writeHead(status, { ...BASE_HEADERS, "Content-Length": Buffer.byteLength(json) });
