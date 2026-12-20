@@ -1,5 +1,6 @@
 import type { Server } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { IDENTITY_PATH } from "../shared/identity.ts";
 import { isStatusResponse, STATUS_PATH } from "../shared/status.ts";
 import { createApp, readDegraded } from "./app.ts";
 
@@ -204,6 +205,85 @@ describe("the mode is fixed when the service is created", () => {
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ status: "ok" });
       }
+    } finally {
+      await close(app);
+    }
+  });
+});
+
+describe("GET /api/identity", () => {
+  it.each([
+    IDENTITY_PATH,
+    `${IDENTITY_PATH}?`,
+    `${IDENTITY_PATH}?probe=1`,
+    `${IDENTITY_PATH}?a=1&b=%3Cx%3E`,
+  ])("AC-1: GET %s answers 200 with exactly the service name", async (path) => {
+    const response = await fetch(`${origin}${path}`, {
+      headers: { Origin: "http://evil.example" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(corsHeaders(response)).toEqual([]);
+
+    const text = await response.text();
+    expect(text).toBe('{"name":"eminzo-test"}');
+    expect(JSON.parse(text)).toEqual({ name: "eminzo-test" });
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])(
+    "AC-2: %s on /api/identity answers 405 with Allow: GET and no CORS headers",
+    async (method) => {
+      const response = await fetch(`${origin}${IDENTITY_PATH}`, {
+        method,
+        headers: {
+          Origin: "http://evil.example",
+          "Access-Control-Request-Method": "GET",
+        },
+        ...(method === "POST" || method === "PUT" || method === "PATCH"
+          ? { body: '{"name":"other"}' }
+          : {}),
+      });
+      const text = await response.text();
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("GET");
+      expect(corsHeaders(response)).toEqual([]);
+      expect(looksLikeStackTrace(text)).toBe(false);
+      if (method !== "HEAD") {
+        expect(JSON.parse(text)).toEqual({ error: "method_not_allowed" });
+      }
+    },
+  );
+
+  it.each([`${IDENTITY_PATH}/`, `${IDENTITY_PATH}/extra`, "/api/identityx", "/API/IDENTITY"])(
+    "AC-3: GET %s answers 404 without CORS headers or a stack trace",
+    async (path) => {
+      const response = await fetch(`${origin}${path}`, {
+        headers: { Origin: "http://evil.example" },
+      });
+      const text = await response.text();
+
+      expect(response.status).toBe(404);
+      expect(JSON.parse(text)).toEqual({ error: "not_found" });
+      expect(corsHeaders(response)).toEqual([]);
+      expect(looksLikeStackTrace(text)).toBe(false);
+    },
+  );
+
+  it("AC-4: a degraded service still answers the same identity", async () => {
+    const app = createApp({ degraded: true });
+    const appOrigin = await listen(app);
+    try {
+      const identity = await fetch(`${appOrigin}${IDENTITY_PATH}`);
+      expect(identity.status).toBe(200);
+      expect(await identity.text()).toBe('{"name":"eminzo-test"}');
+
+      const status = await fetch(`${appOrigin}${STATUS_PATH}`);
+      expect(status.status).toBe(200);
+      expect(await status.json()).toEqual({ status: "degraded" });
     } finally {
       await close(app);
     }
