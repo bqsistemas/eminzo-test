@@ -3,7 +3,9 @@
 A small TypeScript base: a Node.js service with one status query (`GET /api/status`) and a web
 panel that shows whether the service is working. The service and the panel share the type of that
 response (`src/shared/status.ts`), so changing it fails the panel's type check until the panel
-adapts.
+adapts. The service also answers a greet query, `GET /api/greet?name=Jhon`, with
+`{ "greeting": "Hola, Jhon" }`, or 400 `{ "error": "missing_name" }` when the name is missing
+(`src/shared/greet.ts`); the panel does not use it.
 
 ## Requirements
 
