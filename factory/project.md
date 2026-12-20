@@ -7,7 +7,7 @@ when a change alters the stack, the commands or the modules; the gate flags a
 
 ## Snapshot
 
-- 2026-11-24, after job 010 (browser tests of the panel status in Chromium, run by the gate).
+- 2026-12-20, after the greet query job (`GET /api/greet`, service only, no panel change).
 - `eminzo-test` is a repository used to exercise the Eminzo software factory. It now holds a
   TypeScript base: a Node.js service with one status query, a web panel that shows it, a type
   contract shared by both, tests, and a `factory/checks.sh` that really checks every change.
@@ -18,7 +18,11 @@ when a change alters the stack, the commands or the modules; the gate flags a
   page opens and shows one of four states: checking (loading), working, degraded, unavailable. When the query ends it also shows how long ago it was made, a text updated every second in the browser (the query stays a single one). The service
   (`src/server/`) answers `{ "status": "ok" }`, or `{ "status": "degraded" }` when it started with `SERVICE_DEGRADED=1`. The route and the body shape live in one module,
   `src/shared/status.ts`; the service implements it and the panel consumes and validates it.
-- Confirmed: no authentication, persistence, other routes or screens, periodic refresh, retry,
+- Confirmed: the service also answers `GET /api/greet?name=<name>` with
+  `{ "greeting": "Hola, <name>" }` (the first `name` value, trimmed), or 400
+  `{ "error": "missing_name" }` when the name is absent or blank. Its route and body shape live in
+  `src/shared/greet.ts`; the panel does not use it.
+- Confirmed: no authentication, persistence, routes beyond these two, other screens, periodic refresh, retry,
   deployment, containers or CI workflow. The built panel is not served in production.
 - Unknown: the product the project will become, its users/actors, domain concepts, business rules
   and external integrations. Take them only from a job's `issue.md` and `spec.md`; never invent
@@ -74,11 +78,12 @@ flags files a job adds or moves that no line mentions.
 
 - `src/shared/status.ts`: the status contract: `STATUS_PATH`, `StatusResponse` (`"ok" | "degraded"`) and the
   `isStatusResponse` runtime guard. No Node or DOM imports; both type checks compile it.
+- `src/shared/greet.ts`, `src/shared/greet.test.ts`: the greet contract: `GREET_PATH`, `GreetResponse` (`{ greeting: string }`) and the `isGreetResponse` runtime guard. No imports.
 - `src/shared/version.ts`: `SERVICE_VERSION`, the only place the service version is written; the panel and the service import it. No imports.
 - `src/shared/duration.ts`: `formatDuration(ms)`, short English text for a duration; pure, no imports.
 - `src/shared/plural.ts`: `pluralize(count, singular, plural)`, text with the count and the right form; pure, no imports.
 - `src/server/app.ts`: `AppOptions`, `readDegraded()` (true only for `SERVICE_DEGRADED === "1"`) and `createApp(options)`, the `node:http` server (not listening): `GET /api/status`
-  answers 200 JSON (`ok`, or `degraded` when created with `degraded: true`), another method 405 with `Allow: GET`, any other path 404; no CORS headers.
+  answers 200 JSON (`ok`, or `degraded` when created with `degraded: true`); `GET /api/greet?name=<name>` answers 200 `{ "greeting": "Hola, <name>" }` or 400 `missing_name` (in either mode); another method on either route 405 with `Allow: GET`, any other path 404; no CORS headers.
 - `src/server/main.ts`: service entry point: reads `SERVICE_PORT` and, once, `SERVICE_DEGRADED`, listens on `127.0.0.1`,
   writes `SERVICE_VERSION` in its startup line, closes cleanly on SIGINT and SIGTERM.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by

@@ -1,5 +1,6 @@
 import type { Server } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { GREET_PATH, isGreetResponse } from "../shared/greet.ts";
 import { isStatusResponse, STATUS_PATH } from "../shared/status.ts";
 import { createApp, readDegraded } from "./app.ts";
 
@@ -104,6 +105,94 @@ describe("unknown routes and methods", () => {
   });
 });
 
+function expectJsonHeaders(response: Response): void {
+  expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+}
+
+describe("GET /api/greet", () => {
+  it("AC-1: GET /api/greet?name=Jhon answers 200 with exactly the Spanish greeting", async () => {
+    const response = await fetch(`${origin}${GREET_PATH}?name=Jhon`, {
+      headers: { Origin: "http://evil.example" },
+    });
+
+    expect(response.status).toBe(200);
+    expectJsonHeaders(response);
+    expect(corsHeaders(response)).toEqual([]);
+    const text = await response.text();
+    expect(text).toBe('{"greeting":"Hola, Jhon"}');
+    expect(isGreetResponse(JSON.parse(text))).toBe(true);
+  });
+
+  it.each([
+    ["?name=%20Jhon%20", "Hola, Jhon"],
+    ["?name=+Jhon+", "Hola, Jhon"],
+    ["?name=Jos%C3%A9", "Hola, José"],
+    ["?name=Ana&name=Bo", "Hola, Ana"],
+    ["?other=1&name=Jhon", "Hola, Jhon"],
+    ["?name=%3Cb%3E", "Hola, <b>"],
+  ])("AC-2: GET /api/greet%s greets %j", async (query, greeting) => {
+    const response = await fetch(`${origin}${GREET_PATH}${query}`);
+
+    expect(response.status).toBe(200);
+    expectJsonHeaders(response);
+    expect(await response.json()).toEqual({ greeting });
+  });
+
+  it.each([
+    GREET_PATH,
+    `${GREET_PATH}?`,
+    `${GREET_PATH}?name=`,
+    `${GREET_PATH}?name=%20%20`,
+    `${GREET_PATH}?name=+`,
+    `${GREET_PATH}?nombre=Jhon`,
+    `${GREET_PATH}?NAME=Jhon`,
+  ])("AC-3: GET %s answers 400 missing_name", async (path) => {
+    const response = await fetch(`${origin}${path}`, {
+      headers: { Origin: "http://evil.example" },
+    });
+    const text = await response.text();
+
+    expect(response.status).toBe(400);
+    expectJsonHeaders(response);
+    expect(corsHeaders(response)).toEqual([]);
+    expect(looksLikeStackTrace(text)).toBe(false);
+    expect(text).toBe('{"error":"missing_name"}');
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])(
+    "AC-4: %s on /api/greet answers 405 with Allow: GET and no CORS headers",
+    async (method) => {
+      const response = await fetch(`${origin}${GREET_PATH}?name=Jhon`, {
+        method,
+        headers: { Origin: "http://evil.example", "Access-Control-Request-Method": "GET" },
+        ...(method === "POST" || method === "PUT" || method === "PATCH"
+          ? { body: '{"name":"Jhon"}' }
+          : {}),
+      });
+      const text = await response.text();
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("GET");
+      expect(corsHeaders(response)).toEqual([]);
+      expect(looksLikeStackTrace(text)).toBe(false);
+    },
+  );
+
+  it.each([
+    `${GREET_PATH}/?name=Jhon`,
+    `${GREET_PATH}/extra?name=Jhon`,
+    "/API/GREET?name=Jhon",
+    "/api/greetx?name=Jhon",
+  ])("AC-4: GET %s answers 404", async (path) => {
+    const response = await fetch(`${origin}${path}`);
+    await response.arrayBuffer();
+
+    expect(response.status).toBe(404);
+  });
+});
+
 describe("readDegraded", () => {
   it.each([
     [undefined, false],
@@ -179,6 +268,13 @@ describe("a degraded service", () => {
     await notAllowed.arrayBuffer();
     expect(notAllowed.status).toBe(405);
     expect(notAllowed.headers.get("allow")).toBe("GET");
+  });
+
+  it("AC-5: GET /api/greet?name=Jhon still greets", async () => {
+    const response = await fetch(`${degradedOrigin}${GREET_PATH}?name=Jhon`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('{"greeting":"Hola, Jhon"}');
   });
 });
 
