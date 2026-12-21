@@ -1,5 +1,6 @@
 import type { Server } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CONTRACT_VERSION_PATH, isContractVersionResponse } from "../shared/contract-version.ts";
 import { isStatusResponse, STATUS_PATH } from "../shared/status.ts";
 import { createApp, readDegraded } from "./app.ts";
 
@@ -104,6 +105,73 @@ describe("unknown routes and methods", () => {
   });
 });
 
+describe("GET /api/contract-version", () => {
+  it.each([
+    CONTRACT_VERSION_PATH,
+    `${CONTRACT_VERSION_PATH}?`,
+    `${CONTRACT_VERSION_PATH}?probe=1`,
+    `${CONTRACT_VERSION_PATH}?a=1&b=%3Cx%3E`,
+  ])("CV-1: GET %s answers 200 with exactly version 1.0", async (path) => {
+    const response = await fetch(`${origin}${path}`);
+    const text = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(text).toBe('{"version":"1.0"}');
+    expect(isContractVersionResponse(JSON.parse(text))).toBe(true);
+  });
+
+  it("CV-2: the answer carries the JSON headers and no CORS headers, even with an Origin", async () => {
+    const response = await fetch(`${origin}${CONTRACT_VERSION_PATH}`, {
+      headers: { Origin: "http://evil.example" },
+    });
+    await response.arrayBuffer();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(corsHeaders(response)).toEqual([]);
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])(
+    "CV-3: %s on /api/contract-version answers 405 with Allow: GET and no CORS headers",
+    async (method) => {
+      const response = await fetch(`${origin}${CONTRACT_VERSION_PATH}`, {
+        method,
+        headers: {
+          Origin: "http://evil.example",
+          "Access-Control-Request-Method": "GET",
+        },
+        ...(method === "POST" || method === "PUT" || method === "PATCH"
+          ? { body: '{"version":"2.0"}' }
+          : {}),
+      });
+      const text = await response.text();
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("GET");
+      expect(corsHeaders(response)).toEqual([]);
+      expect(looksLikeStackTrace(text)).toBe(false);
+    },
+  );
+
+  it.each([
+    `${CONTRACT_VERSION_PATH}/`,
+    `${CONTRACT_VERSION_PATH}/extra`,
+    "/API/CONTRACT-VERSION",
+    `${CONTRACT_VERSION_PATH}x`,
+  ])("CV-4: GET %s answers 404 without CORS headers or a stack trace", async (path) => {
+    const response = await fetch(`${origin}${path}`, {
+      headers: { Origin: "http://evil.example" },
+    });
+    const text = await response.text();
+
+    expect(response.status).toBe(404);
+    expect(corsHeaders(response)).toEqual([]);
+    expect(looksLikeStackTrace(text)).toBe(false);
+  });
+});
+
 describe("readDegraded", () => {
   it.each([
     [undefined, false],
@@ -169,6 +237,16 @@ describe("a degraded service", () => {
       expect(isStatusResponse(JSON.parse(text))).toBe(true);
     },
   );
+
+  it("CV-5: GET /api/contract-version still answers exactly version 1.0 while status is degraded", async () => {
+    const version = await fetch(`${degradedOrigin}${CONTRACT_VERSION_PATH}`);
+    expect(version.status).toBe(200);
+    expect(await version.text()).toBe('{"version":"1.0"}');
+
+    const status = await fetch(`${degradedOrigin}${STATUS_PATH}`);
+    expect(status.status).toBe(200);
+    expect(await status.text()).toBe('{"status":"degraded"}');
+  });
 
   it("AC-3: other routes stay 404 and other methods 405 with Allow: GET", async () => {
     const notFound = await fetch(`${degradedOrigin}/other`);
