@@ -278,6 +278,22 @@ h1 {
   background-color: var(--color-card);
 }
 
+.new {
+  display: none;
+}
+
+.new:target {
+  display: block;
+  width: 100%;
+  max-width: 12rem;
+  margin-top: var(--space-2);
+  margin-left: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background-color: var(--color-card);
+}
+
 .repo-list {
   margin: var(--space-2) 0;
   padding: 0;
