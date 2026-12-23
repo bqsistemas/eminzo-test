@@ -94,6 +94,7 @@ flags files a job adds or moves that no line mentions.
 - `src/web/theme.test.ts`: reads the styles from disk to test the palette variables.
 - `src/web/sidebar.test.ts`: reads the page and styles from disk to test the sidebar.
 - `src/web/events.test.ts`: reads the page and styles from disk to test the Eventos link and block.
+- `src/web/new-entry.test.ts`: reads the page and styles from disk to test the `new entry` link and panel.
 - `src/web/greeting.test.ts`: reads the page and styles from disk to test the greeting.
 - `src/web/status.ts`: `loadStatus()` (never rejects, validates the body), `renderStatus()`
   (text only, `data-state`) and `mountStatus()`.
@@ -102,7 +103,7 @@ flags files a job adds or moves that no line mentions.
 - `src/web/main.ts`: panel entry: mounts the status region, writes the version and, when the query ends, shows `#status-age`.
 - `src/web/status-age.ts`, `src/web/status-age.test.ts`: `formatStatusAge(elapsedMs)` (`Consultado hace <n> s`, via `formatDuration`) and `showStatusAge()`, which shows `#status-age` and rewrites it every second from the browser clock; the test also checks the `index.html` markup.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
-  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, related repositories, demo day, `design.spec.ts` for the dark design), the
+  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, new entry, related repositories, demo day, `design.spec.ts` for the dark design), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks six free ports.
 - `playwright.config.ts`: Playwright: one Chromium project, `test/browser`, `*.spec.ts` only; starts
   two services (normal and `SERVICE_DEGRADED=1`) and three panels (one proxied to a dead port) with `webServer` on free loopback ports.
@@ -153,6 +154,7 @@ flags files a job adds or moves that no line mentions.
   `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). `#session-user.sidebar-user` is the last child of the nav: a static, informational block (`span.sidebar-user-icon` with `aria-hidden="true"` and `span.sidebar-user-name` `Jhon Barrantes`, a simulated session user), not a group and not a link; from 48rem the sidebar is a column of `100vh` and the block sits at the bottom (`margin-top: auto`). Each entry is one
   anchor link to an id that exists in the page, except two entries that navigate to `related-repositories.html` and `demo-day.html`; no script, no collapse button. Dark mode is the default (no light theme, no theme switch): the 11 palette colours are variables in `:root` of `src/web/styles.css` and every rule uses `var(--color-*)`. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
 - Events: the sidebar entry `a[href="#events"]` (`Eventos`, `lang="es"`) opens `aside#events.events` (`Espacio para eventos`, `lang="es"`) in `main.panel` with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control.
+- New entry: the sidebar entry `a[href="#new-entry"]` (`new entry`) opens `aside#new-entry.events` (`Hello, World`) in `main.panel`, right after `aside#events`. It reuses the `.events` and `.events:target` rules, so it looks and behaves like Events and only one of the two is visible at a time; both texts are English (no `lang`); no script, no close control.
 - Same origin: the page reaches the service only through the dev server's `/api` proxy; the
   service sends no CORS headers.
 
