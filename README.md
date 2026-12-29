@@ -5,6 +5,18 @@ panel that shows whether the service is working. The service and the panel share
 response (`src/shared/status.ts`), so changing it fails the panel's type check until the panel
 adapts.
 
+## Pages
+
+- **Service status panel**: the home page checks the service once when it opens and shows one of four
+  states (checking, working, working with problems or unavailable), along with the service version
+  and how long ago the check was made. Its sidebar links to the examples in the panel and to the
+  other two pages.
+- **Related repositories** (`Repositorios relacionados` in the sidebar): shows how a list of
+  repositories looks, with the name, address and description of each one. The repositories are
+  fictional.
+- **Demo Day**: shows today's date and three short metaphors that explain what Eminzo is and how it
+  works. The metaphors can be read in Spanish, English or Portuguese.
+
 ## Requirements
 
 - Node.js 24, the major in `.nvmrc`. `engines` in `package.json` and `engine-strict` in `.npmrc`
