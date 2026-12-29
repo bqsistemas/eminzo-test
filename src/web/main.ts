@@ -1,5 +1,6 @@
 import { mountStatus } from "./status.ts";
 import { showStatusAge } from "./status-age.ts";
+import "./theme.ts";
 import { renderVersion } from "./version.ts";
 
 const container = document.getElementById("service-status");

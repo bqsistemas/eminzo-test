@@ -17,6 +17,14 @@ describe("web build", () => {
       expect(existsSync(join(outDir, "index.html"))).toBe(true);
       expect(existsSync(join(outDir, "related-repositories.html"))).toBe(true);
       expect(existsSync(join(outDir, "demo-day.html"))).toBe(true);
+      for (const name of ["index.html", "related-repositories.html", "demo-day.html"]) {
+        const built = readFileSync(join(outDir, name), "utf8");
+        const inline = built.indexOf('localStorage.getItem("theme")');
+        expect(inline, name).toBeGreaterThan(-1);
+        expect(inline, name).toBeLessThan(built.indexOf('rel="stylesheet"'));
+        expect(inline, name).toBeLessThan(built.indexOf("<body"));
+        expect(built, name).toMatch(/<script[^>]*type="module"[^>]*src="[^"]+\.js"/);
+      }
       const page = readFileSync(join(outDir, "related-repositories.html"), "utf8");
       expect(page).toMatch(/<html[^>]*lang="es"/);
       expect(page).toMatch(/href="(\.\/)?index\.html"|href="\.?\/"/);

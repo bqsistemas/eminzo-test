@@ -121,9 +121,10 @@ describe("sidebar", () => {
     }
   });
 
-  it("AC-6: no scripts beyond main.ts, no inline handlers or controls, no motion", () => {
+  it("AC-6: no scripts beyond the theme one and main.ts, no inline handlers or controls, no motion", () => {
     const scripts = document.querySelectorAll("script");
-    expect(html.match(/<script\b/g)).toHaveLength(1);
+    expect(html.match(/<script\b/g)).toHaveLength(2);
+    expect(html.match(/<script>/g)).toHaveLength(1);
     expect(html).toContain('<script type="module" src="./main.ts"></script>');
     expect(scripts.length).toBeLessThanOrEqual(1);
     for (const el of document.querySelectorAll("*")) {

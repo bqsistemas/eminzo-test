@@ -7,6 +7,8 @@ const FOREGROUND = "rgb(248, 250, 252)";
 const ACCENT = "rgb(34, 197, 94)";
 const DESTRUCTIVE = "rgb(239, 68, 68)";
 const RING = "rgb(255, 255, 255)";
+const LIGHT_BACKGROUND = "rgb(248, 250, 252)";
+const LIGHT_FOREGROUND = "rgb(15, 23, 42)";
 
 function panelUrl(name: string): string {
   const url = process.env[name];
@@ -108,6 +110,61 @@ test("AC-7: the degraded state keeps 4.5:1 contrast on every visible text", asyn
   });
   expect(await lowContrast(page)).toEqual([]);
 });
+
+for (const [theme, colors] of [
+  ["dark", [BACKGROUND, FOREGROUND]],
+  ["light", [LIGHT_BACKGROUND, LIGHT_FOREGROUND]],
+] as const) {
+  test(`AC6: 4.5:1 contrast in ${theme} in every state, block, hover and page`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => window.localStorage.setItem("theme", value), theme);
+    const check = async (what: string) => {
+      expect(await rootColors(page), what).toEqual(colors);
+      expect(await lowContrast(page), what).toEqual([]);
+    };
+
+    for (const [env, state] of [
+      [PANEL_UP_ENV, "working"],
+      [PANEL_DEGRADED_ENV, "degraded"],
+      [PANEL_DOWN_ENV, "unavailable"],
+    ] as const) {
+      await page.goto(panelUrl(env));
+      await expect(page.locator("#service-status")).toHaveAttribute("data-state", state, {
+        timeout: FINAL_STATE_TIMEOUT_MS,
+      });
+      await check(state);
+    }
+
+    for (const id of ["events", "samuel", "new"]) {
+      await page.goto(`${panelUrl(PANEL_UP_ENV)}#${id}`);
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      await page.locator(".sidebar-links a").first().hover();
+      await check(id);
+    }
+
+    await page.goto(reposUrl());
+    await check("repositories");
+    await page.goto(new URL("demo-day.html", panelUrl(PANEL_UP_ENV)).href);
+    for (const lang of ["es", "en", "pt"]) {
+      await page.locator(`#metaphor-lang-${lang}`).check();
+      await check(`demo day ${lang}`);
+    }
+
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/status", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(panelUrl(PANEL_UP_ENV));
+    await expect(page.locator("#service-status")).toHaveAttribute("data-state", "loading");
+    await check("loading");
+    release();
+  });
+}
 
 for (const [name, url] of [
   ["panel", () => panelUrl(PANEL_UP_ENV)],

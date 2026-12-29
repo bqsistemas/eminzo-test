@@ -40,7 +40,7 @@ describe("related repositories", () => {
     }
   });
 
-  it("AC-2: the page is a static Spanish document with a link back to the panel", () => {
+  it("AC-2: the page is a Spanish document with only the theme scripts and button, and a link back to the panel", () => {
     const doc = parse(pageHtml);
     expect(doc.documentElement.getAttribute("lang")).toBe("es");
     expect(doc.querySelector("meta[charset]")).not.toBeNull();
@@ -54,12 +54,14 @@ describe("related repositories", () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]?.textContent?.trim()).not.toBe("");
     expect(doc.querySelector("main.panel h1")).not.toBeNull();
-    expect(doc.querySelectorAll("script")).toHaveLength(0);
+    const scripts = [...doc.querySelectorAll("script")];
+    expect(scripts.map((s) => s.getAttribute("src"))).toEqual([null, "./theme.ts"]);
     for (const el of doc.querySelectorAll("*")) {
       expect(el.hasAttribute("style")).toBe(false);
       for (const name of el.getAttributeNames()) expect(name.startsWith("on")).toBe(false);
     }
-    expect(doc.querySelectorAll("form, button, input, details")).toHaveLength(0);
+    expect(doc.querySelectorAll("form, input, details")).toHaveLength(0);
+    expect([...doc.querySelectorAll("button")].map((b) => b.id)).toEqual(["theme-toggle"]);
     expect(pageHtml).not.toContain("/api");
     const back = [...doc.querySelectorAll("a")].filter((a) => {
       const href = a.getAttribute("href") ?? "";

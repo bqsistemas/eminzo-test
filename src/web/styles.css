@@ -30,6 +30,22 @@
   background-color: var(--color-background);
 }
 
+/* Dark is the default; the light theme only replaces the palette. */
+:root[data-theme="light"] {
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-primary: #e2e8f0;
+  --color-secondary: #cbd5e1;
+  --color-border: #64748b;
+  --color-accent: #15803d;
+  --color-destructive: #b91c1c;
+  --color-ring: #0f172a;
+  color-scheme: light;
+}
+
 body {
   margin: 0;
   font-family: var(--font-text);
@@ -49,8 +65,64 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* The height is reserved so the content does not move when the script shows the button. */
+.site-header {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 4rem;
+  padding: 0.75rem var(--space-1);
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  color: var(--color-foreground);
+  background-color: var(--color-card);
+  cursor: pointer;
+}
+
+.theme-toggle[hidden] {
+  display: none;
+}
+
+.theme-toggle:hover {
+  background-color: var(--color-secondary);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.theme-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The icon shows the theme the button switches to. */
+.theme-icon-moon,
+:root[data-theme="light"] .theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="light"] .theme-icon-moon {
+  display: block;
+}
+
 .layout {
   display: grid;
+  grid-template-rows: auto auto 1fr;
   grid-template-columns: 1fr;
   min-height: 100vh;
 }
@@ -125,10 +197,23 @@ a:focus-visible {
 
 @media (min-width: 48rem) {
   .layout {
+    grid-template-rows: auto 1fr;
     grid-template-columns: 15rem minmax(0, 1fr);
   }
 
+  .layout > .site-header {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .layout > .panel {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
   .sidebar {
+    grid-row: 1 / span 2;
+    grid-column: 1;
     display: flex;
     flex-direction: column;
     height: 100vh;

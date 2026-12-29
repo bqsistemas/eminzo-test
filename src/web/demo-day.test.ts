@@ -30,8 +30,8 @@ describe("demo day", () => {
   });
 
   it("AC-2: the page is Spanish, shares styles, has no sidebar, links back and loads its module", () => {
-    // The module script is read as text: happy-dom would try to fetch it while parsing.
-    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    // The scripts are read as text: happy-dom would try to fetch it while parsing.
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/g, ""));
     expect(pageHtml).toMatch(/<script type="module" src="\.\/demo-day\.ts"><\/script>/);
     expect(doc.documentElement.getAttribute("lang")).toBe("es");
     const sheet = doc.querySelector('link[rel="stylesheet"]');
@@ -113,7 +113,7 @@ describe("demo day", () => {
 
   it("AC-4: rendering the date leaves the metaphor intact and writes only to the date", () => {
     document.body.innerHTML = "";
-    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/g, ""));
     document.body.append(...doc.body.childNodes);
     const metaphor = document.querySelector("#eminzo-metaphor") as Element;
     const before = metaphor.textContent;
@@ -172,7 +172,7 @@ describe("demo day pipeline metaphor", () => {
 
   it("AC-9: renderDemoDay leaves the pipeline metaphor unchanged and not empty", () => {
     document.body.innerHTML = "";
-    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/g, ""));
     document.body.append(...doc.body.childNodes);
     const pipeline = document.querySelector("#eminzo-pipeline-metaphor") as Element;
     const before = pipeline.textContent;
@@ -228,7 +228,7 @@ describe("demo day agents metaphor", () => {
 
   it("AC-5: renderDemoDay leaves the agents metaphor unchanged and not empty", () => {
     document.body.innerHTML = "";
-    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/g, ""));
     document.body.append(...doc.body.childNodes);
     const agents = document.querySelector("#eminzo-agents-metaphor") as Element;
     const before = agents.textContent;
@@ -299,7 +299,8 @@ describe("demo day Portuguese metaphors and language selector", () => {
       "metaphor-lang-es",
     ]);
     expect(doc.querySelectorAll("a")).toHaveLength(1);
-    expect(doc.querySelectorAll("script")).toHaveLength(1);
+    // The theme script of the head and the page module.
+    expect(doc.querySelectorAll("script")).toHaveLength(2);
     const dateIdx = pageHtml.indexOf('id="demo-day-date"');
     expect(dateIdx).toBeLessThan(pageHtml.indexOf('id="metaphor-language"'));
   });
@@ -348,7 +349,7 @@ describe("demo day English metaphors", () => {
 
   it("AC-2: renderDemoDay leaves all nine metaphors and the selector unchanged and writes only the date", () => {
     document.body.innerHTML = "";
-    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/, ""));
+    const doc = parse(pageHtml.replace(/<script[\s\S]*?<\/script>/g, ""));
     document.body.append(...doc.body.childNodes);
     const ids = [...pairs.flat(), ...ptIds, "metaphor-language"];
     const before = ids.map((id) => document.querySelector(`#${id}`)?.outerHTML);

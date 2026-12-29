@@ -87,8 +87,9 @@ describe("events", () => {
     expect(css).not.toMatch(/\.events[^{]*\{[^}]*position\s*:\s*(fixed|absolute)/);
   });
 
-  it("AC-5: one script, no button, details or input in the sidebar, no motion", () => {
-    expect(html.match(/<script\b/g)).toHaveLength(1);
+  it("AC-5: only the theme and main.ts scripts, no button, details or input in the sidebar, no motion", () => {
+    expect(html.match(/<script\b/g)).toHaveLength(2);
+    expect(html.match(/<script>/g)).toHaveLength(1);
     expect(html).toContain('<script type="module" src="./main.ts"></script>');
     expect(
       document.querySelector("nav.sidebar")?.querySelectorAll("button, details, input"),

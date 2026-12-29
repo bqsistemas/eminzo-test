@@ -1,3 +1,5 @@
+import "./theme.ts";
+
 const FORMAT = new Intl.DateTimeFormat("es", {
   weekday: "long",
   day: "numeric",
