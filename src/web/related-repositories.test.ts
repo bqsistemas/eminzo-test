@@ -54,12 +54,13 @@ describe("related repositories", () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]?.textContent?.trim()).not.toBe("");
     expect(doc.querySelector("main.panel h1")).not.toBeNull();
-    expect(doc.querySelectorAll("script")).toHaveLength(0);
+    expect(doc.querySelectorAll("script")).toHaveLength(2);
+    expect(doc.querySelector('script[src="./theme.ts"]')).not.toBeNull();
     for (const el of doc.querySelectorAll("*")) {
       expect(el.hasAttribute("style")).toBe(false);
       for (const name of el.getAttributeNames()) expect(name.startsWith("on")).toBe(false);
     }
-    expect(doc.querySelectorAll("form, button, input, details")).toHaveLength(0);
+    expect(doc.querySelectorAll("form, button:not(#theme-toggle), input, details")).toHaveLength(0);
     expect(pageHtml).not.toContain("/api");
     const back = [...doc.querySelectorAll("a")].filter((a) => {
       const href = a.getAttribute("href") ?? "";
@@ -93,7 +94,9 @@ describe("related repositories", () => {
       const href = a.getAttribute("href") ?? "";
       if (/^[a-z][a-z0-9+.-]*:/i.test(href)) expect(okHost(new URL(href).hostname)).toBe(true);
     }
-    expect(pageHtml).not.toMatch(/bqsistemas|eminzo|github\.com|gitlab\.com|bitbucket\.org/i);
+    expect(pageHtml.replace("eminzo-theme", "")).not.toMatch(
+      /bqsistemas|eminzo|github\.com|gitlab\.com|bitbucket\.org/i,
+    );
   });
 
   it("AC-7: project.md documents the page in the UI contract and the module map", () => {

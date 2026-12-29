@@ -60,54 +60,68 @@ async function rootColors(page: Page): Promise<[string, string]> {
   ]) as Promise<[string, string]>;
 }
 
-test("AC-2: dark colours and 4.5:1 contrast in every panel state, events, hover and repositories", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
+for (const theme of ["dark", "light"]) {
+  test(`AC6: ${theme} contrast across pages and panel states`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
 
-  // loading: hold the status response until the check is done.
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
+    const colors = theme === "light" ? [FOREGROUND, BACKGROUND] : [BACKGROUND, FOREGROUND];
+    if (theme === "light")
+      await page.addInitScript(() => localStorage.setItem("eminzo-theme", "light"));
+    // loading: hold the status response until the check is done.
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/status", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(panelUrl(PANEL_UP_ENV));
+    await expect(page.locator("#service-status")).toHaveAttribute("data-state", "loading");
+    expect(await rootColors(page)).toEqual(colors);
+    expect(await lowContrast(page)).toEqual([]);
+    release();
+
+    await expect(page.locator("#service-status")).toHaveAttribute("data-state", "working", {
+      timeout: FINAL_STATE_TIMEOUT_MS,
+    });
+    expect(await lowContrast(page)).toEqual([]);
+
+    await page.goto(`${panelUrl(PANEL_UP_ENV)}#events`);
+    await expect(page.locator("#events")).toBeVisible();
+    await page.locator(".sidebar-links a").first().hover();
+    expect(await lowContrast(page)).toEqual([]);
+
+    for (const target of ["samuel", "new"]) {
+      await page.goto(`${panelUrl(PANEL_UP_ENV)}#${target}`);
+      await expect(page.locator(`#${target}`)).toBeVisible();
+      expect(await lowContrast(page)).toEqual([]);
+    }
+    await page.goto(panelUrl(PANEL_DOWN_ENV));
+    expect(await rootColors(page)).toEqual(colors);
+    await expect(page.locator("#service-status")).toHaveAttribute("data-state", "unavailable", {
+      timeout: FINAL_STATE_TIMEOUT_MS,
+    });
+    expect(await lowContrast(page)).toEqual([]);
+
+    await page.goto(reposUrl());
+    expect(await rootColors(page)).toEqual(colors);
+    expect(await lowContrast(page)).toEqual([]);
+
+    await page.goto(new URL("demo-day.html", panelUrl(PANEL_UP_ENV)).href);
+    expect(await rootColors(page)).toEqual(colors);
+    for (const lang of ["es", "en", "pt"]) {
+      await page.locator(`#metaphor-lang-${lang}`).check();
+      expect(await lowContrast(page)).toEqual([]);
+    }
+    await page.goto(panelUrl(PANEL_DEGRADED_ENV));
+    expect(await rootColors(page)).toEqual(colors);
+    await expect(page.locator("#service-status")).toHaveAttribute("data-state", "degraded", {
+      timeout: FINAL_STATE_TIMEOUT_MS,
+    });
+    expect(await lowContrast(page)).toEqual([]);
   });
-  await page.route("**/api/status", async (route) => {
-    await held;
-    await route.continue();
-  });
-  await page.goto(panelUrl(PANEL_UP_ENV));
-  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "loading");
-  expect(await rootColors(page)).toEqual([BACKGROUND, FOREGROUND]);
-  expect(await lowContrast(page)).toEqual([]);
-  release();
-
-  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "working", {
-    timeout: FINAL_STATE_TIMEOUT_MS,
-  });
-  expect(await lowContrast(page)).toEqual([]);
-
-  await page.goto(`${panelUrl(PANEL_UP_ENV)}#events`);
-  await expect(page.locator("#events")).toBeVisible();
-  await page.locator(".sidebar-links a").first().hover();
-  expect(await lowContrast(page)).toEqual([]);
-
-  await page.goto(panelUrl(PANEL_DOWN_ENV));
-  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "unavailable", {
-    timeout: FINAL_STATE_TIMEOUT_MS,
-  });
-  expect(await lowContrast(page)).toEqual([]);
-
-  await page.goto(reposUrl());
-  expect(await rootColors(page)).toEqual([BACKGROUND, FOREGROUND]);
-  expect(await lowContrast(page)).toEqual([]);
-});
-
-test("AC-7: the degraded state keeps 4.5:1 contrast on every visible text", async ({ page }) => {
-  await page.goto(panelUrl(PANEL_DEGRADED_ENV));
-  await expect(page.locator("#service-status")).toHaveAttribute("data-state", "degraded", {
-    timeout: FINAL_STATE_TIMEOUT_MS,
-  });
-  expect(await lowContrast(page)).toEqual([]);
-});
+}
 
 for (const [name, url] of [
   ["panel", () => panelUrl(PANEL_UP_ENV)],
