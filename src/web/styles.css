@@ -30,6 +30,22 @@
   background-color: var(--color-background);
 }
 
+/* Dark is the default; the light theme only redefines the palette. */
+:root[data-theme="light"] {
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-card: #f1f5f9;
+  --color-muted: #e2e8f0;
+  --color-muted-foreground: #475569;
+  --color-primary: #e2e8f0;
+  --color-secondary: #cbd5e1;
+  --color-border: #64748b;
+  --color-accent: #166534;
+  --color-destructive: #b91c1c;
+  --color-ring: #0f172a;
+  color-scheme: light;
+}
+
 body {
   margin: 0;
   font-family: var(--font-text);
@@ -151,6 +167,28 @@ a:focus-visible {
   margin: 0 auto;
   padding: var(--space-4) var(--space-1);
   overflow-wrap: anywhere;
+}
+
+/* No display here: it would show the button while it has the hidden attribute. */
+.theme-toggle {
+  margin: 0 0 var(--space-2);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-foreground);
+  background-color: var(--color-card);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background-color: var(--color-secondary);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 h1 {

@@ -25,6 +25,13 @@ describe("web build", () => {
       const index = readFileSync(join(outDir, "index.html"), "utf8");
       expect(index).toContain("related-repositories.html");
       expect(index).toContain("demo-day.html");
+      // AC4: the built pages keep the blocking inline script, before the styles and the modules.
+      for (const html of [index, page, demo]) {
+        const inline = html.search(/<script>[^<]*localStorage\.getItem\("panel-theme"\)/);
+        expect(inline).toBeGreaterThan(-1);
+        expect(inline).toBeLessThan(html.search(/<link[^>]*rel="stylesheet"/));
+        expect(inline).toBeLessThan(html.search(/<script[^>]*type="module"[^>]*src="[^"]+\.js"/));
+      }
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }

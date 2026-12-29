@@ -4,11 +4,31 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Demo Day</title>
+    <script>
+      try {
+        if (localStorage.getItem("panel-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch {
+        // Without storage the page stays dark.
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./theme.ts"></script>
     <script type="module" src="./demo-day.ts"></script>
   </head>
   <body>
     <main class="panel">
+      <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle"
+        data-label-light="Cambiar a tema claro"
+        data-label-dark="Cambiar a tema oscuro"
+        hidden
+      >
+        Cambiar a tema claro
+      </button>
       <h1>Demo Day</h1>
       <p id="demo-day-date"></p>
       <noscript>

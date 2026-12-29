@@ -54,12 +54,17 @@ describe("related repositories", () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]?.textContent?.trim()).not.toBe("");
     expect(doc.querySelector("main.panel h1")).not.toBeNull();
-    expect(doc.querySelectorAll("script")).toHaveLength(0);
+    // The theme is its only JavaScript.
+    expect(pageHtml.match(/<script\b[^>]*>/g)).toEqual([
+      "<script>",
+      '<script type="module" src="./theme.ts">',
+    ]);
     for (const el of doc.querySelectorAll("*")) {
       expect(el.hasAttribute("style")).toBe(false);
       for (const name of el.getAttributeNames()) expect(name.startsWith("on")).toBe(false);
     }
-    expect(doc.querySelectorAll("form, button, input, details")).toHaveLength(0);
+    expect(doc.querySelectorAll("form, input, details")).toHaveLength(0);
+    expect([...doc.querySelectorAll("button")].map((b) => b.id)).toEqual(["theme-toggle"]);
     expect(pageHtml).not.toContain("/api");
     const back = [...doc.querySelectorAll("a")].filter((a) => {
       const href = a.getAttribute("href") ?? "";

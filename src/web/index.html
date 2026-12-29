@@ -4,7 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Service status panel</title>
+    <script>
+      try {
+        if (localStorage.getItem("panel-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch {
+        // Without storage the page stays dark.
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./theme.ts"></script>
     <script type="module" src="./main.ts"></script>
   </head>
   <body>
@@ -28,6 +38,16 @@
         </div>
       </nav>
       <main class="panel">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          data-label-light="Switch to light theme"
+          data-label-dark="Switch to dark theme"
+          hidden
+        >
+          Switch to light theme
+        </button>
         <h1>Service status panel</h1>
         <p class="panel-intro">Status of the service, checked once when the page opens.</p>
         <p id="greeting" class="greeting" lang="es">Hola, Mundo</p>

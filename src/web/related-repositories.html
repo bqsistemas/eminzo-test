@@ -4,10 +4,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Repositorios relacionados</title>
+    <script>
+      try {
+        if (localStorage.getItem("panel-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch {
+        // Without storage the page stays dark.
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./theme.ts"></script>
   </head>
   <body>
     <main class="panel">
+      <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle"
+        data-label-light="Cambiar a tema claro"
+        data-label-dark="Cambiar a tema oscuro"
+        hidden
+      >
+        Cambiar a tema claro
+      </button>
       <h1>Repositorios relacionados</h1>
       <p class="panel-intro">Lista ilustrativa con datos inventados.</p>
       <ul class="repo-list">
