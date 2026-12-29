@@ -7,7 +7,7 @@ when a change alters the stack, the commands or the modules; the gate flags a
 
 ## Snapshot
 
-- 2026-11-24, after job 010 (browser tests of the panel status in Chromium, run by the gate).
+- 2026-12-28, after adding the light theme and the theme button to the three pages.
 - `eminzo-test` is a repository used to exercise the Eminzo software factory. It now holds a
   TypeScript base: a Node.js service with one status query, a web panel that shows it, a type
   contract shared by both, tests, and a `factory/checks.sh` that really checks every change.
@@ -18,7 +18,7 @@ when a change alters the stack, the commands or the modules; the gate flags a
   page opens and shows one of four states: checking (loading), working, degraded, unavailable. When the query ends it also shows how long ago it was made, a text updated every second in the browser (the query stays a single one). The service
   (`src/server/`) answers `{ "status": "ok" }`, or `{ "status": "degraded" }` when it started with `SERVICE_DEGRADED=1`. The route and the body shape live in one module,
   `src/shared/status.ts`; the service implements it and the panel consumes and validates it.
-- Confirmed: no authentication, persistence, other routes or screens, periodic refresh, retry,
+- Confirmed: no authentication, persistence (except the visitor's theme, kept in the browser), other routes or screens, periodic refresh, retry,
   deployment, containers or CI workflow. The built panel is not served in production.
 - Unknown: the product the project will become, its users/actors, domain concepts, business rules
   and external integrations. Take them only from a job's `issue.md` and `spec.md`; never invent
@@ -84,14 +84,15 @@ flags files a job adds or moves that no line mentions.
 - `src/server/port.ts`: `readPort()` and the loopback host and default ports, shared by
   `src/server/main.ts` and `vite.config.ts`.
 - `src/web/index.html`: the panel page: a `nav.sidebar` with anchor links to the examples and two links to other pages (`related-repositories.html`, `demo-day.html`), the static `#session-user` block (simulated user, emoji and `Jhon Barrantes`) as its last child, the static `#greeting`, the `#service-status` live region, the empty `#service-version` paragraph after it and the hidden `#status-age` paragraph (`lang="es"`) after that.
-- `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script) listing fictional example repositories, with a link back to the panel.
+- `src/web/related-repositories.html`: static Spanish page (`lang="es"`, no script beyond the theme ones) listing fictional example repositories, with a link back to the panel.
 - `src/web/demo-day.html`: Spanish page (`lang="es"`, no sidebar) with the empty `#demo-day-date` paragraph, a `<noscript>` fallback, a `fieldset#metaphor-language` (`legend` plus three native radios `#metaphor-lang-es|en|pt`, `name="metaphor-lang"`, `autocomplete="off"`, Spanish `checked`) and nine static metaphor paragraphs (`p.panel-intro.metaphor`): for each of `#eminzo-metaphor` (what Eminzo is), `#eminzo-pipeline-metaphor` (an order going through the seven pipeline stages) and `#eminzo-agents-metaphor` (an orchestra naming intake, spec writer, builder, reviewers, approver) the Spanish paragraph is followed by its `-en` (`lang="en"`) and `-pt` (`lang="pt"`) translations; the language is switched only with CSS (`:has()` on the checked radio), a link back to the panel and its module script.
 - `src/web/demo-day.ts`: `formatToday(now)` (Spanish message with the local date) and `renderDemoDay(container, now)` (`textContent`); on load writes today's date into `#demo-day-date`.
 - `src/web/demo-day.test.ts`: tests the sidebar link, the page and the module with an injected date.
 - `src/web/related-repositories.test.ts`: reads both pages and this file from disk to test the link, the page and its docs.
-- `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks the three pages are emitted.
-- `src/web/styles.css`: the panel styles: dark palette as `:root` variables, font stacks, focus ring and the two-zone sidebar layout.
-- `src/web/theme.test.ts`: reads the styles from disk to test the palette variables.
+- `test/web-build.test.ts`: runs a real Vite build into a temp folder and checks the three pages are emitted with the inline theme script.
+- `src/web/styles.css`: the styles of the three pages: dark palette as `:root` variables, light palette in `:root[data-theme="light"]`, font stacks, focus ring, theme button and the two-zone sidebar layout.
+- `src/web/theme.ts`: `mountThemeToggle(button)`: shows `#theme-toggle`, writes its text by page language, switches `data-theme` and stores the choice on click; loaded by the three pages.
+- `src/web/theme.test.ts`: reads the styles and the pages from disk to test the two palettes and the theme markup, and tests `theme.ts`.
 - `src/web/sidebar.test.ts`: reads the page and styles from disk to test the sidebar.
 - `src/web/events.test.ts`: reads the page and styles from disk to test the Eventos link and block.
 - `src/web/samuel.test.ts`: reads the page, the styles and this file from disk to test the Samuel link, block and docs.
@@ -104,7 +105,7 @@ flags files a job adds or moves that no line mentions.
 - `src/web/main.ts`: panel entry: mounts the status region, writes the version and, when the query ends, shows `#status-age`.
 - `src/web/status-age.ts`, `src/web/status-age.test.ts`: `formatStatusAge(elapsedMs)` (`Consultado hace <n> s`, via `formatDuration`) and `showStatusAge()`, which shows `#status-age` and rewrites it every second from the browser clock; the test also checks the `index.html` markup.
 - `src/**/*.test.ts`, `test/`: Vitest tests (service, panel, contract mutation with `tsc`,
-  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, samuel, new, related repositories, demo day, `design.spec.ts` for the dark design), the
+  `factory/checks.sh` with a fake `npm`, docs and manifest) and `test/browser/*.spec.ts` (status, events, samuel, new, related repositories, demo day, `design.spec.ts` for the dark design, `theme.spec.ts` for the light theme and the theme button), the
   Playwright tests (never run by Vitest) with `test/browser/ports.ts`, which picks six free ports.
 - `playwright.config.ts`: Playwright: one Chromium project, `test/browser`, `*.spec.ts` only; starts
   two services (normal and `SERVICE_DEGRADED=1`) and three panels (one proxied to a dead port) with `webServer` on free loopback ports.
@@ -136,7 +137,7 @@ flags files a job adds or moves that no line mentions.
 
 - Three pages. `src/web/index.html` is the panel, `lang="en"`; all its UI copy is English, except the `#greeting`
   paragraph and the `Eventos`, `Samuel`, `Nuevo`, related-repositories and `Demo Day` sidebar entries, which are Spanish and carry `lang="es"`.
-  `src/web/related-repositories.html` is a static page, `lang="es"`, no script, with fictional repositories
+  `src/web/related-repositories.html` is a static page, `lang="es"`, no script beyond the theme ones, with fictional repositories
   (`ul.repo-list`, `li.repo`) on example domains only and a link back to the panel; it has no sidebar.
   `src/web/demo-day.html` is a Spanish page (`lang="es"`, no sidebar) whose `demo-day.ts` module writes today's local date (browser clock, once) into `#demo-day-date` with `textContent`; `<noscript>` gives a fallback, a static paragraph `#eminzo-metaphor` shows a short Spanish metaphor of Eminzo below the date, a static paragraph `#eminzo-pipeline-metaphor` right after it tells the pipeline stages as a metaphor, a static paragraph `#eminzo-agents-metaphor` right after that presents Eminzo and its agents as an orchestra, each of these three is followed right after by its English (`lang="en"`) and Portuguese (`lang="pt"`) translations, only one language is visible at a time (Spanish when the page opens or reloads), chosen with a `fieldset#metaphor-language` of three native radios and switched only with CSS (`:has()` on the checked radio, `display: none` on the other six paragraphs so screen readers skip them), which works without JavaScript, the choice is not stored (no `localStorage`, cookies, URL parameter or hash), the radios show a `--color-ring` focus outline, and a link goes back to the panel.
 - Stable ids and selectors: `#service-status` is the status region (`role="status"`,
@@ -153,7 +154,9 @@ flags files a job adds or moves that no line mentions.
   narrow screens; no animation.
 - Sidebar: `nav.sidebar` with an accessible name, before `main.panel`. Stable selectors:
   `.sidebar-group` (one `h2.sidebar-group-title` and one `ul.sidebar-links`). `#session-user.sidebar-user` is the last child of the nav: a static, informational block (`span.sidebar-user-icon` with `aria-hidden="true"` and `span.sidebar-user-name` `Jhon Barrantes`, a simulated session user), not a group and not a link; from 48rem the sidebar is a column of `100vh` and the block sits at the bottom (`margin-top: auto`). Each entry is one
-  anchor link to an id that exists in the page, except two entries that navigate to `related-repositories.html` and `demo-day.html`; no script, no collapse button. Dark mode is the default (no light theme, no theme switch): the 11 palette colours are variables in `:root` of `src/web/styles.css` and every rule uses `var(--color-*)`. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
+  anchor link to an id that exists in the page, except two entries that navigate to `related-repositories.html` and `demo-day.html`; no script, no collapse button. Fonts are stacks only (`JetBrains Mono` for titles, `IBM Plex Sans` for text, system fallbacks), with no font files and no third-party origins. Links show a 2px `--color-ring` outline on keyboard focus; text keeps a 4.5:1 contrast or more.
+- Theme: two themes, dark (default, whatever the operating system says) and light (`data-theme="light"` on `html`; dark is the absence of the attribute). The 11 palette colours are variables in `src/web/styles.css`, declared once in `:root` and once in `:root[data-theme="light"]`, and every rule uses `var(--color-*)`. `button#theme-toggle.theme-toggle` is the first child of `main.panel` in the three pages, never in the sidebar: empty and `hidden` in the HTML, so it does not show without JavaScript; `theme.ts` shows it and its text names the theme it switches to (`Switch to light theme` / `Switch to dark theme`, in Spanish pages `Cambiar a tema claro` / `Cambiar a tema oscuro`).
+- Theme storage: the `localStorage` key `landing-theme` holds `light` or `dark`, written only when the button is pressed; any other value or a storage failure means dark, with no error. An inline script, identical in the `head` of the three pages and before the stylesheet, applies it before the first paint. Open tabs are not synchronised.
 - Events: the sidebar entry `a[href="#events"]` (`Eventos`, `lang="es"`) opens `aside#events.events` (`Espacio para eventos`, `lang="es"`) in `main.panel` with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control.
 - Samuel: the sidebar entry `a[href="#samuel"]` (`Samuel`, `lang="es"`) opens `aside#samuel.samuel` (`Bienvenido Samuel`, `lang="es"`), right after `#events` in `main.panel`, with CSS `:target` only: hidden by default, right-aligned when targeted, so only one of `#events`, `#samuel` and `#new` shows at a time; no script, no close control.
 - New: the sidebar entry `a[href="#new"]` (`Nuevo`, `lang="es"`) opens `aside#new.new` (`Hola mundo`, `lang="es"`), right after `#samuel` in `main.panel`, with CSS `:target` only: hidden by default, right-aligned when targeted; no script, no close control. It is separate from `#greeting`.

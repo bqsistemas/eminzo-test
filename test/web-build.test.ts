@@ -25,6 +25,13 @@ describe("web build", () => {
       const index = readFileSync(join(outDir, "index.html"), "utf8");
       expect(index).toContain("related-repositories.html");
       expect(index).toContain("demo-day.html");
+      // The saved theme is applied by an inline script that must stay ahead of the styles.
+      for (const html of [index, page, demo]) {
+        const themeScript = html.indexOf('localStorage.getItem("landing-theme")');
+        expect(themeScript).toBeGreaterThan(-1);
+        expect(themeScript).toBeLessThan(html.indexOf('rel="stylesheet"'));
+        expect(html).toMatch(/<script[^>]*type="module"[^>]*src="[^"]+\.js"/);
+      }
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }
